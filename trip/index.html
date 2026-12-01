@@ -7,10 +7,12 @@
 <meta name="description" content="Map-based travel and exposure history tool for clinicians assessing fever in returning travellers.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="style.css">
+<script>if(window.self!==window.top)document.documentElement.classList.add("embedded")</script>
+<style>.embedded .sitenav,.embedded .top>div:first-child{display:none}.embedded .top{padding-top:8px}</style>
 <style>.sitenav{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;background:#073e42;color:#fff;padding:6px max(2vw,16px);font:500 14px/1.4 Inter,system-ui,sans-serif}.sitenav b{font-weight:600;margin-right:6px;opacity:.75}.sitenav a{color:#fff;text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent}.sitenav a:hover{border-bottom-color:rgba(255,255,255,.6)}.sitenav a[aria-current=page]{border-bottom-color:#fff}</style>
 </head>
 <body>
-<nav class="sitenav" aria-label="Site"><a href="../">Outbreak Watch</a><a href="../trip/" aria-current="page">Trip exposure history</a></nav>
+<nav class="sitenav" aria-label="Site"><a href="../" target="_top">Outbreak Watch</a><a href="../trip/" aria-current="page">Trip exposure history</a></nav>
 <header class="top">
   <div>
     <h1>Travel exposure history</h1>
@@ -95,7 +97,7 @@
       <h2>Limits</h2>
       <ul>
         <li>Geography is country-level, except where a <em>mapped risk area</em> has been drawn (choose <em>Mapped areas</em> above the map: e.g. valley fever in the south-west USA, malaria in Kruger or the Thai border provinces). In those countries a pin outside the area does not pick up that risk, and the report lists it under "Not at this pin". The outlines are rough: always check the area visited on NaTHNaC or the CDC maps.</li>
-        <li>Outbreaks change weekly. Alerts come from two places: a hand-kept list (from NaTHNaC and UKHSA <em>Outbreaks under monitoring</em>) and a live feed from <a href="../">Outbreak Watch</a>, which is updated automatically and is not hand-checked. Automated alerts are labelled as such; where both cover the same outbreak, the hand-kept entry is used. Alerts past their review date are flagged as stale.</li>
+        <li>Outbreaks change weekly. Alerts come from two places: a hand-kept list (from NaTHNaC and UKHSA <em>Outbreaks under monitoring</em>) and a live feed from <a href="../" target="_top">Outbreak Watch</a>, which is updated automatically and is not hand-checked. Automated alerts are labelled as such; where both cover the same outbreak, the hand-kept entry is used. Alerts past their review date are flagged as stale.</li>
         <li>It is not a substitute for the ACDP VHF risk assessment, local guidance or specialist advice. Imported Fever Service: <strong>0844 778 8990</strong> (24/7).</li>
       </ul>
       <h2>Sources</h2>

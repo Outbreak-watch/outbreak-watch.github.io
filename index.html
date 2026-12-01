@@ -127,10 +127,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 @media(prefers-reduced-motion:no-preference){.cbox{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<style>.sitenav{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;background:#073e42;color:#fff;padding:6px max(2vw,16px);font:500 14px/1.4 Inter,system-ui,sans-serif}.sitenav b{font-weight:600;margin-right:6px;opacity:.75}.sitenav a{color:#fff;text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent}.sitenav a:hover{border-bottom-color:rgba(255,255,255,.6)}.sitenav a[aria-current=page]{border-bottom-color:#fff}</style>
 </head>
 <body>
-<nav class="sitenav" aria-label="Site"><a href="./" aria-current="page">Outbreak Watch</a><a href="./trip/">Trip exposure history</a></nav>
 <header class="hero"><div class="wrap">
   <div class="mrow">
     <div><div class="kicker">Weekly infection snapshot with a daily HCID watch</div><h1>Outbreak Watch <span class="tag draftTag">Draft</span></h1><div class="sub">Travel and HCID explorer <span>· HCID: high consequence infectious disease</span></div></div>
@@ -141,6 +139,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <nav class="tabs" role="tablist">
     <button role="tab" id="t-outbreaks" aria-selected="true" data-v="outbreaks">Today's outbreaks</button>
     <button role="tab" id="t-explore" aria-selected="false" data-v="explore">Explore a destination</button>
+    <button role="tab" id="t-trip" aria-selected="false" data-v="trip">Travel history</button>
     <button role="tab" id="t-about" aria-selected="false" data-v="about">Sources and method</button>
   </nav>
 </div></header>
@@ -169,6 +168,11 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   </form>
   <h2 class="vh">Results</h2>
   <div id="results"></div>
+</section>
+
+<section class="view" id="v-trip" hidden>
+  <p class="note" style="margin:0 0 12px">Build a returning traveller's travel and exposure history: pin each place stayed, tick exposures, then download a summary of possible infections. Current outbreaks from this page are added automatically and labelled. Nothing you enter is sent or stored. <a href="trip/">Open full screen</a></p>
+  <iframe id="trip-frame" title="Travel exposure history tool" data-src="trip/" style="display:block;width:100%;height:max(720px,calc(100vh - 60px));border:1px solid var(--rule);border-radius:10px;background:#f4f6f6"></iframe>
 </section>
 
 <section class="view" id="v-about" hidden>
@@ -712,8 +716,8 @@ $("#srclist").innerHTML=LIVE.map(([t,u])=>`<li><a href="${u}">${t}</a></li>`).jo
 $("#evtable").innerHTML=Object.entries(EV).map(([k,v])=>`<tr><td class="ev-${k}">(${k})</td><td>${v}</td></tr>`).join("");
 
 // Tabs with hash routing
-const views=["outbreaks","explore","about"];
-const show=v=>{if(!views.includes(v))v="outbreaks";views.forEach(x=>{$("#v-"+x).hidden=x!==v;$("#t-"+x).setAttribute("aria-selected",x===v)})};
+const views=["outbreaks","explore","trip","about"];
+const show=v=>{if(!views.includes(v))v="outbreaks";if(v==="trip"){const f=$("#trip-frame");if(f&&!f.src)f.src=f.dataset.src}views.forEach(x=>{$("#v-"+x).hidden=x!==v;$("#t-"+x).setAttribute("aria-selected",x===v)})};
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.v;show(b.dataset.v)}));
 addEventListener("hashchange",()=>show(location.hash.slice(1)));show(location.hash.slice(1));
 

@@ -52,7 +52,7 @@
     if (feedErr) db.problems.push('Outbreak Watch feed not loaded (' + feedErr + '): only the hand-kept alerts.csv is in use.');
     const fs = $('#ow-feed-status');
     if (fs) fs.innerHTML = feed
-      ? `Live outbreak feed: <strong>${feed.alerts.length}</strong> alerts from <a href="../">Outbreak Watch</a> (snapshot ${esc(feed.asOf)}), added to the ${raw.alerts.length - feed.alerts.length} hand-kept rows in <code>alerts.csv</code>. Automated alerts are labelled in the report and go STALE 8 days after the snapshot.`
+      ? `Live outbreak feed: <strong>${feed.alerts.length}</strong> alerts from <a href="../" target="_top">Outbreak Watch</a> (snapshot ${esc(feed.asOf)}), added to the ${raw.alerts.length - feed.alerts.length} hand-kept rows in <code>alerts.csv</code>. Automated alerts are labelled in the report and go STALE 8 days after the snapshot.`
       : 'Live outbreak feed: not loaded. Only the hand-kept <code>alerts.csv</code> is in use.';
     buildCountryOptions();
     bindGlobal();
