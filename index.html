@@ -127,8 +127,10 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 @media(prefers-reduced-motion:no-preference){.cbox{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>.sitenav{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;background:#073e42;color:#fff;padding:6px max(2vw,16px);font:500 14px/1.4 Inter,system-ui,sans-serif}.sitenav b{font-weight:600;margin-right:6px;opacity:.75}.sitenav a{color:#fff;text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent}.sitenav a:hover{border-bottom-color:rgba(255,255,255,.6)}.sitenav a[aria-current=page]{border-bottom-color:#fff}</style>
 </head>
 <body>
+<nav class="sitenav" aria-label="Site"><a href="./" aria-current="page">Outbreak Watch</a><a href="./trip/">Trip exposure history</a></nav>
 <header class="hero"><div class="wrap">
   <div class="mrow">
     <div><div class="kicker">Weekly infection snapshot with a daily HCID watch</div><h1>Outbreak Watch <span class="tag draftTag">Draft</span></h1><div class="sub">Travel and HCID explorer <span>· HCID: high consequence infectious disease</span></div></div>

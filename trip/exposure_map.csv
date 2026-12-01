@@ -1,0 +1,325 @@
+where,except,exposure,pathogen,note,source
+# HOW THIS FILE WORKS
+# One row = "in these places, this exposure can lead to this pathogen".
+# where / except: separate items with ";" . Each item can be:
+#   GLOBAL | an ISO3 country code (KEN) | a region or subregion (sub-saharan-africa, west-africa) | a tag from countries.csv (malaria_high)
+# exposure: an id from exposures.csv ("any" = applies to every stay in that country)
+# pathogen: an id from pathogens.csv
+# note: shown in the report next to the pathogen (keep it short)
+#
+# ===== BASELINE: any stay in the country =====
+malaria_high,,any,pf,"High-risk country for falciparum malaria — exclude malaria in all.",NaTHNaC; NEJM2017 T1
+malaria_risk,,any,pf,"Malaria present in parts of this country — check the area visited on NaTHNaC / CDC map.",NaTHNaC; CDC Yellow Book
+malaria_high;malaria_risk,,any,pv_po,"",NaTHNaC; CDC Yellow Book
+malaria_cdc_chemo,,any,pf,"CDC map: chemoprophylaxis-recommended area.",CDC Yellow Book malaria map
+malaria_cdc_rural,,any,pf,"CDC map: chemoprophylaxis recommended for rural/forested areas (see area note for season).",CDC Yellow Book malaria map
+malaria_cdc_avoid,,any,pf,"CDC map: mosquito-avoidance-only area (transmission present).",CDC Yellow Book malaria map
+malaria_cdc_chemo;malaria_cdc_rural;malaria_cdc_avoid,,any,pv_po,"",CDC Yellow Book malaria map
+knowlesi,,any,pk,"",NEJM2017 T1
+enteric_high,,any,enteric,"Highest-risk region for enteric fever (Indian subcontinent).",NEJM2017 T1
+aedes,,any,dengue,"Aedes-borne arboviruses circulate here; bites often unnoticed (day-biting).",NaTHNaC; QRG2025
+GLOBAL,,any,resp_viruses,"",QRG2025
+#
+# ===== MOSQUITOES / MIDGES =====
+malaria_high;malaria_risk;malaria_cdc_chemo;malaria_cdc_rural;malaria_cdc_avoid,,mosquito,pf,"",NEJM2017 T2
+malaria_high;malaria_risk;malaria_cdc_chemo;malaria_cdc_rural;malaria_cdc_avoid,,mosquito,pv_po,"",NEJM2017 T2
+knowlesi,,mosquito,pk,"Forest / forest-fringe",NEJM2017 T1
+aedes,,mosquito,dengue,"",NEJM2017 T2
+aedes,,mosquito,chik,"",NEJM2017 T2
+aedes,,mosquito,zika,"",NEJM2017 T2
+FRA;ITA;ESP;PRT;HRV,,mosquito,dengue,"Sporadic locally acquired cases in southern Europe (summer–autumn).",ECDC
+FRA;ITA,,mosquito,chik,"Locally acquired clusters reported in recent summers.",ECDC
+yellow_fever,,mosquito,yf,"",NEJM2017 T1; CDC Yellow Book
+je,,mosquito,je,"Mainly rural / agricultural areas.",NEJM2017 T1
+west_nile,,mosquito,wnv,"",NEJM2017 T2
+oropouche,,mosquito,oropouche,"",NaTHNaC
+rift_valley,,mosquito,rvf,"",NEJM2017 T1
+#
+# ===== TICKS =====
+atbf,,tick,atbf,"Game parks / bush; often multiple eschars.",NEJM2017; QRG2025
+msf,,tick,msf,"",NEJM2017 T1
+rmsf,,tick,rmsf,"",NEJM2017 T1
+GLOBAL,,tick,cchf,,NEJM2017 T1/T3
+tbe,,tick,tbe,"",NEJM2017 T2
+lyme,,tick,lyme,"",NEJM2017 T2
+tbrf,,tick,tbrf,"",NEJM2017 T2
+kfd,,tick,kfd,"",Expert
+GLOBAL,,tick,sfts,,Expert
+GLOBAL,,tick,qfever,"",NEJM2017 T2
+north-america;europe;east-asia;central-asia,,tick,tularemia,"",NEJM2017 T2
+#
+# ===== MITES / CHIGGERS =====
+scrub_typhus,KEN;ARE;CHL,mite,scrub,"",NEJM2017 T1
+KEN;ARE;CHL,,mite,scrub,"Sporadic reports only outside the Asia-Pacific ‘tsutsugamushi triangle’.",Expert
+#
+# ===== SANDFLIES =====
+visceral_leish,,sandfly,vl,"",NEJM2017 T2; QRG2025
+sandfly_fever,,sandfly,sandfly_fever,"",NEJM2017 T2
+bartonella_bacill,,sandfly,oroya,"",NEJM2017 T1
+#
+# ===== TSETSE =====
+hat_rhodesiense,,tsetse,hat_r,"Game parks (e.g. Serengeti, Luangwa).",NEJM2017 T1
+hat_gambiense,,tsetse,hat_g,"",NEJM2017 T2
+#
+# ===== FLEAS / LICE / BUGS =====
+GLOBAL,,flea,murine_typhus,"Especially SE Asia, ports and markets.",NEJM2017 T1
+GLOBAL,,flea,plague,,NEJM2017 T1
+lbrf,,louse,lbrf,"",NEJM2017 T1
+GLOBAL,,louse,epidemic_typhus,"Outbreak / crowded settings.",NEJM2017 T1
+GLOBAL,,louse,trench,"",NEJM2017 T2
+chagas,,triatomine,chagas,"",NEJM2017 T2
+#
+# ===== DOGS / CATS / PRIMATES / BATS =====
+GLOBAL,rabies_free,dog,rabies,"",NEJM2017 T1
+GLOBAL,,dog,pasteurella,"",Expert
+GLOBAL,,dog,toxocara,"",BIA2025 T2
+GLOBAL,rabies_free,cat,rabies,"",NEJM2017 T1
+GLOBAL,,cat,cat_scratch,"",NEJM2017 T2
+GLOBAL,,cat,toxo,"",NEJM2017 T2
+GLOBAL,,cat,pasteurella,"",Expert
+GLOBAL,rabies_free,primate,rabies,"",NEJM2017 T1
+macaque,,primate,b_virus,"Macaques",NEJM2017 T2
+GLOBAL,,bat,rabies,"Bat lyssaviruses occur even in 'rabies-free' countries (incl. UK, Australia).",NEJM2017 T1
+GLOBAL,,bat,marburg,Caves/mines with Rousettus bats.,NEJM2017 T3
+histo,,bat,histo,"Caves, guano.",BIA2025 6.1.9
+GLOBAL,,bat,nipah,,NEJM2017 T2
+tbrf,,bat,tbrf,"Soft ticks in caves.",NEJM2017 T2
+#
+# ===== RODENTS =====
+GLOBAL,,rodent,lepto,"",NEJM2017 T1
+GLOBAL,,rodent,lassa,Multimammate rats in houses/food stores.,NEJM2017 T3
+hantavirus,,rodent,hantavirus,"",NEJM2017 T2
+GLOBAL,,rodent,rat_bite,"",NEJM2017 T2
+GLOBAL,,rodent,murine_typhus,"",NEJM2017 T1
+GLOBAL,,rodent,plague,,NEJM2017 T1
+north-america;europe;east-asia;central-asia,,rodent,tularemia,"",NEJM2017 T2
+#
+# ===== LIVESTOCK, CAMELS, PIGS, HORSES =====
+GLOBAL,NZL,livestock,qfever,"Especially birthing products.",NEJM2017 T2; QRG2025
+GLOBAL,western-europe;northern-europe;AUS;NZL;CAN;JPN,livestock,brucella,"",NEJM2017 T2; QRG2025
+sub-saharan-africa;middle-east;north-africa;central-south-asia;east-asia;southeast-asia;TUR,,livestock,anthrax,"Hides, carcasses, slaughter.",NEJM2017 T1
+GLOBAL,,livestock,cchf,Slaughter or contact with animal blood.,NEJM2017 T1/T3
+rift_valley,,livestock,rvf,"Blood/tissue of infected animals.",NEJM2017 T1
+GLOBAL,,livestock,lepto,"",NEJM2017 T1
+GLOBAL,,camel,mers,,NEJM2017 T1/T3; QRG2025
+GLOBAL,,camel,brucella,"",NEJM2017 T2
+GLOBAL,,camel,qfever,"",NEJM2017 T2
+GLOBAL,,pig,lepto,"",NEJM2017 T1
+strep_suis,,pig,strep_suis,"",Expert
+GLOBAL,,pig,nipah,Pig farms (Malaysia outbreak).,NEJM2017 T2
+je,,pig,je,"Pigs amplify JE virus.",NEJM2017 T1
+GLOBAL,,pig,hev,"",Expert
+AUS,,horse,hendra,"",NEJM2017 T2
+#
+# ===== BIRDS =====
+GLOBAL,,poultry,avian_flu,"H5N1 now widespread in birds globally; human cases mainly Asia, Egypt, Americas.",NEJM2017 T1; QRG2025
+GLOBAL,,pet_bird,psittacosis,"",NEJM2017 T2
+GLOBAL,,pet_bird,avian_flu,,NEJM2017 T2
+#
+# ===== BUSHMEAT / WILD ANIMALS =====
+GLOBAL,,bushmeat,ebola,,NEJM2017 T3
+GLOBAL,,bushmeat,marburg,,NEJM2017 T3
+mpox_clade1;central-africa;west-africa,,bushmeat,mpox,"",QRG2025
+sub-saharan-africa;central-south-asia;southeast-asia;east-asia,,bushmeat,anthrax,"",NEJM2017 T1
+GLOBAL,,bushmeat,trichinella,"Wild boar, bear, game.",BIA2025 6.2.9
+north-america;europe;east-asia;central-asia,,bushmeat,tularemia,"Hares, rodents.",NEJM2017 T2
+GLOBAL,,bushmeat,toxo,"",NEJM2017 T2
+#
+# ===== FRESH WATER / FLOODS / SOIL =====
+schisto,,freshwater,katayama,"",BIA2025 T2; NEJM2017 T2
+FRA,,freshwater,katayama,"Rare: Corsica (Cavu river) transmission reported.",BIA2025 T2
+GLOBAL,,freshwater,lepto,"Highest in SE & S Asia, Latin America, Caribbean, Pacific.",NEJM2017 T1/T2
+melioidosis,,freshwater,melioid,"",NEJM2017 T1
+GLOBAL,,flood_mud,lepto,"",NEJM2017 T1/T2
+melioidosis,,flood_mud,melioid,"",NEJM2017 T1/T2
+schisto,,flood_mud,katayama,"Irrigation channels, paddies.",BIA2025 T2
+GLOBAL,northern-europe;western-europe;CAN,barefoot,strongy,"",BIA2025 T2; NEJM2017 T2
+GLOBAL,northern-europe;western-europe;CAN;USA,barefoot,ascaris_hookworm,"",BIA2025 T2
+melioidosis,,barefoot,melioid,"",NEJM2017 T2
+GLOBAL,,barefoot,toxocara,"",BIA2025 T2
+cocci,,dust,cocci,"",BIA2025 T2
+histo,,dust,histo,"Demolition, bird/bat droppings.",BIA2025 6.1.9
+GLOBAL,NZL,dust,qfever,"Wind-borne from livestock areas.",NEJM2017 T2
+hantavirus,,dust,hantavirus,"Sweeping out rodent-infested buildings.",NEJM2017 T2
+#
+# ===== FOOD & DRINK =====
+GLOBAL,low_food_risk,food_water,enteric,"",NEJM2017 T1/T2
+GLOBAL,low_food_risk,food_water,hav,"",NEJM2017 T2
+central-south-asia;sub-saharan-africa;north-africa;middle-east;southeast-asia;east-asia;central-america;caribbean,low_food_risk,food_water,hev,"",NEJM2017 T2
+GLOBAL,,food_water,gastro_bact,"",NEJM2017 T2
+GLOBAL,low_food_risk,food_water,amoebic,"",NEJM2017 T2; QRG2025
+GLOBAL,low_food_risk,food_water,ascaris_hookworm,"",BIA2025 T2
+GLOBAL,,food_water,toxo,"",NEJM2017 T2
+GLOBAL,western-europe;northern-europe;AUS;NZL;CAN;JPN,raw_dairy,brucella,"",NEJM2017 T2; QRG2025
+GLOBAL,,raw_dairy,qfever,"",NEJM2017 T2
+GLOBAL,,raw_dairy,listeria,"",NEJM2017 T2
+tbe,,raw_dairy,tbe,"Goat/sheep milk.",NEJM2017 T2
+GLOBAL,,raw_dairy,gastro_bact,"",NEJM2017 T2
+GLOBAL,,raw_meat,toxo,"",NEJM2017 T2
+GLOBAL,,raw_meat,trichinella,"",BIA2025 T2 & 6.2.9
+GLOBAL,,raw_meat,hev,"Pork, game, liver sausage (incl. Europe).",Expert
+strep_suis,,raw_meat,strep_suis,"Raw pork / blood dishes.",Expert
+GLOBAL,,raw_meat,gastro_bact,"",NEJM2017 T2
+liver_fluke,,raw_fw_fish,liver_fluke,"",BIA2025 T2
+gnathostoma,,raw_fw_fish,gnathostoma,"",BIA2025 T2
+paragonimus,,raw_crustacean,paragonimus,"",BIA2025 T2
+angiostrongylus,,raw_snail,angio,"",BIA2025 T2
+GLOBAL,,raw_marine_fish,anisakis,"",BIA2025 T2
+GLOBAL,,watercress,fasciola,"Especially Andes (Bolivia, Peru), Egypt, Iran, Turkey, Vietnam, Europe.",BIA2025 T2
+GLOBAL,,palm_sap,nipah,,NEJM2017 T2; UKHSA
+#
+# ===== PEOPLE & HEALTHCARE =====
+GLOBAL,,sick_contact,resp_viruses,"",NEJM2017 T3
+GLOBAL,,sick_contact,tb,"",NEJM2017 T2/T3
+GLOBAL,,sick_contact,measles,"",NEJM2017 T3
+GLOBAL,,sick_contact,mening,"",NEJM2017
+GLOBAL,,sick_contact,lassa,,NEJM2017 T3
+GLOBAL,,sick_contact,ebola,,NEJM2017 T3
+GLOBAL,,sick_contact,marburg,,NEJM2017 T3
+GLOBAL,,sick_contact,cchf,,NEJM2017 T3
+GLOBAL,,sick_contact,mers,,NEJM2017 T3
+GLOBAL,,sick_contact,nipah,,UKHSA
+mpox_clade1;central-africa;west-africa,,sick_contact,mpox,"",QRG2025
+GLOBAL,,funeral,ebola,,NEJM2017
+GLOBAL,,funeral,marburg,,NEJM2017
+GLOBAL,,funeral,lassa,,NEJM2017
+GLOBAL,,healthcare,mdro,"Rectal swab + MRSA screen if hospitalised abroad.",QRG2025; NEJM2017
+GLOBAL,,healthcare,tb,"",NEJM2017
+GLOBAL,,healthcare,lassa,Nosocomial transmission reported.,NEJM2017 T3
+GLOBAL,,healthcare,ebola,,NEJM2017 T3
+GLOBAL,,healthcare,marburg,,NEJM2017 T3
+GLOBAL,,healthcare,cchf,,NEJM2017 T3
+GLOBAL,,healthcare,mers,Most MERS clusters are healthcare-associated.,NEJM2017 T3; QRG2025
+GLOBAL,,healthcare,hbv,"",NEJM2017 T2
+GLOBAL,,healthcare,hcv,"",NEJM2017 T2
+GLOBAL,,healthcare,hiv,"",NEJM2017 T2
+GLOBAL,,sex,hiv,"",NEJM2017 T2
+GLOBAL,,sex,hbv,"",NEJM2017 T2
+GLOBAL,,sex,stis,"",NEJM2017 T2
+GLOBAL,,sex,mpox,"Clade II worldwide; clade I in Central/East Africa and spreading.",QRG2025
+aedes,,sex,zika,"",NEJM2017 T2
+GLOBAL,,sex,hav,"",NEJM2017 T2
+GLOBAL,,needle,hbv,"",NEJM2017 T2
+GLOBAL,,needle,hcv,"",NEJM2017 T2
+GLOBAL,,needle,hiv,"",NEJM2017 T2
+malaria_high;malaria_risk;malaria_cdc_chemo;malaria_cdc_rural;malaria_cdc_avoid,,needle,pf,"Transfusion-transmitted malaria.",NEJM2017 T2
+GLOBAL,,needle,mdro,"",NEJM2017
+SAU,,mass_gathering,mening,"Hajj/Umrah — check ACWY vaccination.",NaTHNaC
+meningitis_belt,,mass_gathering,mening,"African meningitis belt (dry season).",NaTHNaC
+SAU,,mass_gathering,mers,"",UKHSA
+GLOBAL,,mass_gathering,resp_viruses,"",NEJM2017
+GLOBAL,,mass_gathering,measles,"",NEJM2017
+GLOBAL,,mass_gathering,tb,"",NEJM2017
+meningitis_belt,,any,mening,"African meningitis belt.",NaTHNaC
+#
+# ===== TRAVEL STYLE =====
+malaria_high;malaria_risk;malaria_cdc_chemo;malaria_cdc_rural;malaria_cdc_avoid,,vfr,pf,"VFR travellers have the highest malaria risk (often no prophylaxis).",NEJM2017; UKHSA
+GLOBAL,low_food_risk,vfr,enteric,"",NEJM2017
+GLOBAL,low_food_risk,vfr,tb,"",NEJM2017
+GLOBAL,low_food_risk,vfr,hav,"",NEJM2017
+atbf,,rural_forest,atbf,"",NEJM2017
+scrub_typhus,KEN;ARE;CHL,rural_forest,scrub,"",NEJM2017 T1
+hat_rhodesiense,,rural_forest,hat_r,"",NEJM2017 T1
+je,,rural_forest,je,"",NEJM2017 T1
+yellow_fever,,rural_forest,yf,"Jungle cycle.",NEJM2017 T1
+knowlesi,,rural_forest,pk,"",NEJM2017 T1
+GLOBAL,,rural_forest,lepto,"",NEJM2017
+GLOBAL,,cruise_spa,legionella,"",Expert
+GLOBAL,,cruise_spa,resp_viruses,"",Expert
+GLOBAL,,antibiotics,mdro,"Antibiotic use abroad raises the risk of resistant-organism carriage.",NEJM2017; QRG2025
+#
+# ===== HCIDs =====
+# For HCID pathogens the countries come from hcid_risk.csv (rows with show = yes); "where" is ignored, so these use GLOBAL.
+GLOBAL,,sex,lassa,"Semen up to 3 months after illness.",UKHSA Lassa page
+GLOBAL,,sex,ebola,"Semen of survivors (over a year).",UKHSA Ebola page
+GLOBAL,,primate,ebola,"Chimpanzees, gorillas (dead or alive).",UKHSA Ebola page
+GLOBAL,,primate,marburg,"",UKHSA Marburg page
+GLOBAL,,cat,plague,"Infected cats (fleas, scratches, bites, respiratory).",UKHSA Plague page
+GLOBAL,,sick_contact,plague,"Pneumonic plague: close, prolonged contact.",UKHSA Plague page
+GLOBAL,,bushmeat,plague,"Handling infected animals or tissues.",UKHSA Plague page
+GLOBAL,,livestock,sfts,"Sheep, goats as intermediate hosts.",UKHSA SFTS page
+GLOBAL,,sick_contact,sfts,"",UKHSA SFTS page
+GLOBAL,,healthcare,sfts,"Nosocomial and needlestick transmission reported.",UKHSA SFTS page
+GLOBAL,,rodent,junin,"Calomys corn mice.",UKHSA AHF page
+GLOBAL,,farm_fields,junin,"Field margins, harvest.",UKHSA AHF page
+GLOBAL,,healthcare,junin,"Very rare nosocomial spread.",UKHSA AHF page
+GLOBAL,,rodent,machupo,"",UKHSA Bolivia HF page
+GLOBAL,,farm_fields,machupo,"",UKHSA Bolivia HF page
+GLOBAL,,healthcare,machupo,"",UKHSA Bolivia HF page
+GLOBAL,,sick_contact,machupo,"",UKHSA Bolivia HF page
+GLOBAL,,rodent,chapare,"",UKHSA Bolivia HF page
+GLOBAL,,farm_fields,chapare,"",UKHSA Bolivia HF page
+GLOBAL,,healthcare,chapare,"",UKHSA Bolivia HF page
+GLOBAL,,sick_contact,chapare,"",UKHSA Bolivia HF page
+GLOBAL,,rodent,lujo,"Probable reservoir.",UKHSA Lujo page
+GLOBAL,,healthcare,lujo,"",UKHSA Lujo page
+GLOBAL,,sick_contact,lujo,"",UKHSA Lujo page
+GLOBAL,,rodent,andes,"",UKHSA Andes page
+GLOBAL,,dust,andes,"Sweeping or cleaning rodent-infested buildings.",UKHSA Andes page
+GLOBAL,,rural_forest,andes,"",UKHSA Andes page
+GLOBAL,,sick_contact,andes,"Household / close contact.",UKHSA Andes page
+GLOBAL,,sex,andes,"Suggested route.",UKHSA Andes page
+GLOBAL,,cruise_spa,andes,"May 2026 cruise-ship outbreak.",UKHSA Andes page
+GLOBAL,,sick_contact,avian_flu,"",UKHSA HCID list
+GLOBAL,,raw_dairy,mers,"Raw camel milk.",UKHSA MERS page
+GLOBAL,,raw_meat,mers,"Raw camel meat.",UKHSA MERS page
+GLOBAL,,bat,ebola,"",UKHSA Ebola page
+GLOBAL,,healthcare,nipah,"",UKHSA Nipah page
+# ===== Marine toxins (CDC Yellow Book seafood-poisoning map). Country level; non-infectious, short onset. =====
+caribbean;pacific-islands;USA;MEX;ESP;MDG;MUS;REU;SYC;PHL;PNG;AUS;IDN;TLS,,reef_fish,ciguatera,Reported in tropical/subtropical reef waters (CDC map ~35°N–35°S).,CDC Yellow Book map: marine toxin poisoning (traced 2026-11-23)
+USA;CAN;MEX;GTM;SLV;NIC;VEN;GUY;BRA;URY;ARG;CHL;GRL;ISL;NOR;SWE;DNK;FIN;GBR;IRL;FRA;ESP;PRT;ITA;HRV;GRC;TUN;MAR;MRT;SEN;AGO;NAM;ZAF;KWT;IRN;OMN;ARE;IND;LKA;BGD;MMR;THA;MYS;VNM;CHN;HKG;TWN;KOR;JPN;RUS;PHL;BRN;IDN;PNG;AUS;NZL;FJI,,shellfish,psp,,CDC Yellow Book map: marine toxin poisoning (traced 2026-11-23)
+USA;CAN;MEX;GBR;IRL;FRA;ESP;PRT;DNK;ITA;HRV;GRC;CHL;AUS;NZL,,shellfish,asp,,CDC Yellow Book map: marine toxin poisoning (traced 2026-11-23)
+USA;MEX;NZL,,shellfish,nsp,Gulf of Mexico / Florida; New Zealand.,CDC Yellow Book map: marine toxin poisoning (traced 2026-11-23)
+# ===== Added from the RIPL test list (user manual v31, Table 7) =====
+lyme,,tick,anaplasma,,RIPL manual v31 Table 7 (test available); Expert (geography)
+middle-east;arabian-peninsula;central-asia;south-asia;north-africa;MNG;CHN;BRA,,horse,glanders,,RIPL manual v31 Table 7 (test available); Expert (geography)
+USA;CAN;caribbean;central-america;south-america,,mosquito,alpha_enceph,,RIPL manual v31 Table 7 (test available); Expert (geography)
+AUS;PNG,,mosquito,mve,,RIPL manual v31 Table 7 (test available); Expert (geography)
+AUS;PNG;pacific-islands,,mosquito,rrv,,RIPL manual v31 Table 7 (test available); Expert (geography)
+FIN;SWE;RUS;ZAF,,mosquito,sindbis,,RIPL manual v31 Table 7 (test available); Expert (geography)
+GLOBAL,,livestock,orf,,RIPL manual v31 Table 7 (test available); Expert (geography)
+northern-europe;western-europe;southern-europe;eastern-europe,,cat,orthopox,Cowpox,RIPL manual v31 Table 7 (test available); Expert (geography)
+northern-europe;western-europe;southern-europe;eastern-europe,,rodent,orthopox,Cowpox,RIPL manual v31 Table 7 (test available); Expert (geography)
+IND;PAK;BGD;NPL;BRA,,livestock,orthopox,Buffalopox / vaccinia-like,RIPL manual v31 Table 7 (test available); Expert (geography)
+# ===== Added from user tables: arboviruses, VHFs, parasites; melioidosis map (Nov 2026) =====
+NGA;west-africa;central-africa;east-africa;southern-africa,,mosquito,bunyamwera,,User arbovirus table (Nov 2026)
+USA;CAN,,mosquito,calif_enceph,,User arbovirus table (Nov 2026)
+USA,,tick,heartland,,User arbovirus table (Nov 2026)
+USA;CAN;MEX;central-america;caribbean;south-america,,mosquito,slev,,User arbovirus table (Nov 2026)
+west-africa;central-africa;east-africa;southern-africa,,mosquito,spondweni,,User arbovirus table (Nov 2026)
+SAU;EGY,,tick,alkhurma,,User arbovirus table (Nov 2026)
+SAU;EGY,,camel,alkhurma,,User VHF table (Nov 2026)
+SAU;EGY,,livestock,alkhurma,Sheep/goats.,User VHF table (Nov 2026)
+SAU;EGY,,raw_dairy,alkhurma,Raw camel milk.,User VHF table (Nov 2026)
+east-africa;west-africa;central-africa,,mosquito,onnv,,User arbovirus table (Nov 2026)
+CHN;southeast-asia,,mosquito,banna,,User arbovirus table (Nov 2026)
+USA;CAN,,tick,ctf,"Rocky Mountain states, western Canada.",User arbovirus table (Nov 2026)
+RUS,,tick,omsk,"Western Siberia (Omsk, Novosibirsk).",User VHF table (Nov 2026)
+RUS,,rodent,omsk,"Muskrats, water voles.",User VHF table (Nov 2026)
+VEN,,rodent,guanarito,,User VHF table (Nov 2026)
+VEN,,dust,guanarito,,User VHF table (Nov 2026)
+BRA,,rodent,sabia,,User VHF table (Nov 2026)
+middle-east;arabian-peninsula;north-africa;central-asia;south-asia;east-africa;southern-europe;MEX;central-america;south-america,,sandfly,cl,,User parasite table (Nov 2026)
+MEX;central-america;south-america,,sandfly,mcl,,User parasite table (Nov 2026)
+GLOBAL,,food_water,giardia,,User parasite table (Nov 2026)
+GLOBAL,,freshwater,giardia,,User parasite table (Nov 2026)
+GLOBAL,,food_water,crypto,,User parasite table (Nov 2026)
+GLOBAL,,freshwater,crypto,,User parasite table (Nov 2026)
+GLOBAL,,livestock,crypto,Calves/lambs.,User parasite table (Nov 2026)
+MEX;central-america;south-america;caribbean;NPL;IND;IDN;south-asia;southeast-asia,,food_water,cyclospora,,User parasite table (Nov 2026)
+GLOBAL,low_food_risk,food_water,cystoiso,,User parasite table (Nov 2026)
+GLOBAL,low_food_risk,food_water,trichuris,,User parasite table (Nov 2026)
+GLOBAL,,food_water,enterobius,,User parasite table (Nov 2026)
+west-africa;central-africa;east-africa;southern-africa;south-asia;southeast-asia;pacific-islands;caribbean;south-america,,mosquito,lf,,User parasite table (Nov 2026)
+west-africa;central-africa;east-africa;southern-africa;central-america;south-america;caribbean,,mosquito,mansonella,Culicoides midges.,User parasite table (Nov 2026)
+west-africa;central-africa;east-africa;southern-africa;YEM;VEN;BRA,,biting_fly,oncho,,User parasite table (Nov 2026)
+west-africa;central-africa,,biting_fly,loa,,User parasite table (Nov 2026)
+TCD;SSD;MLI;ETH,,food_water,dracunculus,,User parasite table (Nov 2026)
+TCD;SSD;MLI;ETH,,freshwater,dracunculus,Drinking pond water.,User parasite table (Nov 2026)
+GLOBAL,,raw_meat,taeniasis,,User parasite table (Nov 2026)
+MEX;central-america;south-america;west-africa;central-africa;east-africa;southern-africa;south-asia;southeast-asia;CHN,,food_water,cysticercosis,,User parasite table (Nov 2026)
+lyme,,tick,babesia,,User parasite table (Nov 2026)
+melioid_other,,freshwater,melioid,Melioidosis map: sporadic cases or environmental isolates only.,"Melioidosis endemicity map (user, Nov 2026)"
+melioid_other,,flood_mud,melioid,Melioidosis map: sporadic cases or environmental isolates only.,"Melioidosis endemicity map (user, Nov 2026)"
+melioid_other,,barefoot,melioid,Melioidosis map: sporadic cases or environmental isolates only.,"Melioidosis endemicity map (user, Nov 2026)"
+GLOBAL,,healthcare,candida_auris,"Admitted to hospital abroad.",UKHSA Candida auris guidance

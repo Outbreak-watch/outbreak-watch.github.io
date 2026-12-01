@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Travel exposure history – fever in the returning traveller</title>
+<meta name="description" content="Map-based travel and exposure history tool for clinicians assessing fever in returning travellers.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="style.css">
+<style>.sitenav{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;background:#073e42;color:#fff;padding:6px max(2vw,16px);font:500 14px/1.4 Inter,system-ui,sans-serif}.sitenav b{font-weight:600;margin-right:6px;opacity:.75}.sitenav a{color:#fff;text-decoration:none;padding:4px 2px;border-bottom:2px solid transparent}.sitenav a:hover{border-bottom-color:rgba(255,255,255,.6)}.sitenav a[aria-current=page]{border-bottom-color:#fff}</style>
+</head>
+<body>
+<nav class="sitenav" aria-label="Site"><a href="../">Outbreak Watch</a><a href="../trip/" aria-current="page">Trip exposure history</a></nav>
+<header class="top">
+  <div>
+    <h1>Travel exposure history</h1>
+    <p>Place pin · Pick exposures · Generate summary</p>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="trip" aria-selected="true">Trip</button>
+    <button role="tab" data-tab="report" aria-selected="false">Report <span id="report-count" class="badge"></span></button>
+    <button role="tab" data-tab="data" aria-selected="false">Data</button>
+    <button role="tab" data-tab="about" aria-selected="false">About</button>
+  </nav>
+</header>
+
+<main class="layout">
+  <section class="mapwrap" aria-label="Map">
+    <div id="map"></div>
+    <div class="maptools">
+      <span class="overlay" role="radiogroup" aria-label="Map overlay">Show:
+        <label><input type="radio" name="overlay" value="malaria" checked> Malaria</label>
+        <label><input type="radio" name="overlay" value="hcid"> HCIDs</label>
+        <select id="hcid-pick" hidden aria-label="Which HCID"><option value="all">All (except avian flu)</option></select>
+        <label><input type="radio" name="overlay" value="outbreak"> Outbreaks</label>
+        <label><input type="radio" name="overlay" value="areas"> Mapped areas</label>
+        <label><input type="radio" name="overlay" value="none"> None</label>
+      </span>
+      <span class="hint">Click the map for each place stayed, enter the dates at the pin, then click the next place. Drag pins to adjust.</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <!-- TRIP -->
+    <div class="tab step1" id="tab-trip">
+      <p class="privacy">Do not enter names, NHS numbers or other identifiers. Nothing is sent or stored: closing the tab clears it.</p>
+      <div class="grid2">
+        <label>Fever onset date <small>(optional, for incubation timing)</small><input type="date" id="onset"></label>
+        <label>Date returned to UK<input type="date" id="returned"></label>
+      </div>
+      <label>General notes <small>(e.g. prophylaxis, vaccines, immune status)</small><textarea id="notes" rows="2"></textarea></label>
+      <div class="steps" role="tablist" aria-label="Steps">
+        <button type="button" role="tab" data-step="1" class="on">1 · Places &amp; dates</button>
+        <button type="button" role="tab" data-step="2">2 · Exposures</button>
+      </div>
+      <div class="stops-head">
+        <h2>Places stayed <span id="stop-count"></span></h2>
+        <div class="btns">
+          <button id="add-stop" class="ghost">+ Add without map</button>
+          <button id="clear" class="ghost danger">Clear all</button>
+        </div>
+      </div>
+      <div id="stops"></div>
+      <div id="empty" class="empty">
+        <p><strong>Click the map where the traveller stayed.</strong> A box opens at the pin: enter the dates, press <em>Done</em>, then click the next place. When the route is complete, go to <em>2 · Exposures</em>. Add a separate pin for a notable day trip (a lake, a cave, a game park).</p>
+      </div>
+      <div class="sticky-go"><button id="go-exp">Next: exposures →</button><button id="go-report" hidden>View report →</button></div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="tab" id="tab-report" hidden>
+      <div class="btns">
+        <button id="download">Download .txt</button>
+        <button id="copy" class="ghost">Copy text</button>
+        <label class="hint"><input type="checkbox" id="detailed"> Detailed version</label>
+        <span id="copied" class="hint" aria-live="polite"></span>
+      </div>
+      <pre id="report"></pre>
+    </div>
+
+    <!-- DATA -->
+    <div class="tab" id="tab-data" hidden>
+      <p>The tool reads five editable CSV files in <code>/data</code>. Database version: <strong id="db-version">–</strong></p>
+      <p id="ow-feed-status" class="hint"></p>
+      <div id="db-problems"></div>
+      <label>Show rules for a country<select id="data-country"></select></label>
+      <div id="data-table"></div>
+      <p><button id="export-expanded" class="ghost">Download full country → exposure → pathogen table (CSV)</button></p>
+    </div>
+
+    <!-- ABOUT -->
+    <div class="tab" id="tab-about" hidden>
+      <h2>What this does</h2>
+      <p>It records where and when a febrile traveller stayed and what they were exposed to, then lists the infections that are possible for those places and exposures, with incubation periods checked against the fever-onset date. It deliberately ignores symptoms: it is the start of the diagnostic process, not a differential-diagnosis engine.</p>
+      <h2>Limits</h2>
+      <ul>
+        <li>Geography is country-level, except where a <em>mapped risk area</em> has been drawn (choose <em>Mapped areas</em> above the map: e.g. valley fever in the south-west USA, malaria in Kruger or the Thai border provinces). In those countries a pin outside the area does not pick up that risk, and the report lists it under "Not at this pin". The outlines are rough: always check the area visited on NaTHNaC or the CDC maps.</li>
+        <li>Outbreaks change weekly. Alerts come from two places: a hand-kept list (from NaTHNaC and UKHSA <em>Outbreaks under monitoring</em>) and a live feed from <a href="../">Outbreak Watch</a>, which is updated automatically and is not hand-checked. Automated alerts are labelled as such; where both cover the same outbreak, the hand-kept entry is used. Alerts past their review date are flagged as stale.</li>
+        <li>It is not a substitute for the ACDP VHF risk assessment, local guidance or specialist advice. Imported Fever Service: <strong>0844 778 8990</strong> (24/7).</li>
+      </ul>
+      <h2>Sources</h2>
+      <ul class="refs">
+        <li>Thwaites GE, Day NPJ. Approach to fever in the returning traveler. <i>N Engl J Med</i> 2017;376:548–60 (Tables 1–3).</li>
+        <li>Thakker C, Warrell C, Barrett J, et al. UK guidelines for the investigation and management of eosinophilia in returning travellers and migrants. <i>J Infect</i> 2025;90:106328 (Table 2).</li>
+        <li>Fever in Returning Travellers – Infection Quick Reference Guide, v5, July 2025.</li>
+        <li><a href="https://travelhealthpro.org.uk/countries">NaTHNaC TravelHealthPro country information</a> and <a href="https://travelhealthpro.org.uk/outbreaks">outbreak surveillance</a>.</li>
+        <li><a href="https://www.gov.uk/guidance/high-consequence-infectious-disease-country-specific-risk">UKHSA: HCID country-specific risk</a> · <a href="https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026">Outbreaks under monitoring</a> · <a href="https://www.gov.uk/guidance/imported-fever-service-ifs">Imported Fever Service</a>.</li>
+        <li><a href="https://www.cdc.gov/yellow-book/hcp/preparing-international-travelers/yellow-fever-vaccine-and-malaria-prevention-information-by-country.html">CDC Yellow Book: yellow fever & malaria by country</a>.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<template id="tpl-stop">
+  <article class="stop">
+    <header>
+      <span class="num"></span>
+      <select data-f="iso3" aria-label="Country"></select>
+      <button class="icon" data-act="locate" title="Show on map" aria-label="Show on map">◎</button>
+      <button class="icon danger" data-act="del" title="Remove stop" aria-label="Remove stop">✕</button>
+    </header>
+    <label>Place / area <small>(town, park, lake…)</small><input data-f="place" autocomplete="off"></label>
+    <div class="grid2">
+      <label>Arrived<input type="date" data-f="arrive"></label>
+      <label>Left<input type="date" data-f="depart"></label>
+    </div>
+    <div class="alerts"></div>
+    <details class="exp" open>
+      <summary>Exposures <small class="exp-hint"></small></summary>
+      <div class="exp-groups"></div>
+    </details>
+    <label class="other-l">Other exposures or details<textarea data-f="other" rows="2"></textarea></label>
+    <div class="preview"></div>
+    <div class="links"></div>
+  </article>
+</template>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>window.DATA_DIR = '';</script>
+<script src="engine.js"></script>
+<script src="ow-feed.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
