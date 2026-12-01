@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outbreak Watch: travel and HCID explorer (draft)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical-educational, calm, a surveillance bulletin; facts with dates and sources, no verdicts.
+   IDEA: a weekly epidemiological bulletin: a dated front page of major events, then a country gazetteer.
+   PICTURE: the outbreak board itself on the front page; a per-trip incubation timeline in the explorer.
+   COLOUR and TYPE: white paper, ink, one deep teal; a restrained red reserved for HCID tags. Source Serif 4 + Inter.
+   LAYOUT: masthead with date, tab row, single reading column up to 1100px; cards in a two-column grid that stacks on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--paper:light-dark(#f5f7f7,#141e21);--ink:light-dark(#14161a,#e6ecec);--muted:light-dark(#55606a,#9fb0b3);
+--rule:light-dark(#d9dfe1,#26363a);--teal:light-dark(#0b5d63,#5cc3c9);--teal-soft:light-dark(#e3f0f1,#16353a);
+--red:light-dark(#a3242c,#ff8a8f);--red-soft:light-dark(#fbeaea,#3a1c1f);--amber:light-dark(#8a5a00,#f0c060);--amber-soft:light-dark(#fff4dc,#3a2f14);--grey-soft:light-dark(#eef0f1,#1c2629)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}h2{font-size:26px}h3{font-size:19px}
+a{color:var(--teal)}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+.hero{background:#0c2629;color:#eef6f6;padding:26px 0 0;margin-bottom:0;background-image:radial-gradient(circle at 85% 10%,rgba(92,195,201,.22),transparent 45%),radial-gradient(circle at 10% 120%,rgba(229,72,77,.18),transparent 50%)}
+.hero h1{color:#fff}.hero .dateline{color:#a9c7c9}.kicker{font-size:14px;color:#8fd3d7;margin-bottom:6px}
+.hero .sub{font-size:18px;margin-top:6px;color:#d6e9ea;font-weight:500}.hero .sub span{font-size:13px;color:#b9d3d5;font-weight:400}
+.tag.draftTag{background:#c42b33;color:#fff;font:600 13px Inter,sans-serif;vertical-align:middle}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0 14px}
+.stat{font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .15s,border-color .15s;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 14px}
+.stat:hover,.stat:focus-visible{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.35)}.stat i{display:block;font-style:normal;font-size:12px;color:#8fd3d7;margin-top:4px}.pheic{margin-top:18px}[id^=g],#mapcard,#notices-sect{scroll-margin-top:16px}
+.stat b{display:block;font:600 clamp(28px,4vw,40px)/1 "Source Serif 4",serif;color:#fff}.stat span{font-size:13.5px;color:#a9c7c9}
+.stat.red b{color:#ff8a8f}.stat.amb b{color:#f6c35a}
+.pheic{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(229,72,77,.16);border:1px solid rgba(255,138,143,.45);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.pheic .pulse{width:10px;height:10px;border-radius:50%;background:#ff5a60;box-shadow:0 0 0 0 rgba(255,90,96,.7)}
+@media(prefers-reduced-motion:no-preference){.pheic .pulse{animation:pulse 1.8s infinite}@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(255,90,96,0)}100%{box-shadow:0 0 0 0 rgba(255,90,96,0)}}}
+.hero nav.tabs{margin:0;padding-bottom:0}.hero nav.tabs button{background:transparent;color:#d6e8e9;border-color:rgba(255,255,255,.2);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.hero nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+.wrap>.edu:first-child{margin-top:18px}
+:root{--m-hcid:#e5484d;--m-out:#f0a020;--m-note:#5cc3c9;--m-land:light-dark(#d9e2e3,#24363a)}
+.mapcard{border:1px solid var(--rule);border-radius:12px;padding:14px;margin-bottom:22px;background:var(--paper)}
+.maphead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mapbox{position:relative;width:100%;height:clamp(200px,42vw,470px)}
+@media(prefers-reduced-motion:no-preference){.datamaps-bubble.big{animation:bub 1.8s ease-in-out infinite}@keyframes bub{50%{stroke-width:7px;stroke:rgba(229,72,77,.35)}}}.weekly{border:1px solid var(--rule);border-left:4px solid var(--teal);border-radius:10px;padding:14px 16px;margin-bottom:22px;background:var(--bg)}.weekly h2{font-size:22px;margin-bottom:6px}.weekly ul{margin:6px 0 0;padding-left:18px}.weekly li{margin-bottom:6px}.weekly .note{margin:6px 0 0}
+.mapbox svg{cursor:pointer}.mapbox .datamaps-subunit{transition:opacity .1s}.mapbox .datamaps-subunit:hover{opacity:.7;stroke:#0b5d63!important;stroke-width:1.5px!important}.maphint{margin:6px 0 0}
+.mapbox .hoverinfo{font:13.5px Inter,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.15);max-width:260px}
+.card.redbox{border:2px solid var(--red);border-top-width:4px;background:color-mix(in srgb,var(--red-soft) 55%,var(--bg));box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 12%,transparent)}
+.pheic .phl{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap}.pheic a{color:#fff;font-weight:600}
+.card{border-top-width:4px}.card[data-s=active]{border-top-color:var(--teal)}.card[data-s=countdown]{border-top-color:var(--amber)}.card[data-s=ended]{border-top-color:var(--rule)}.card.hc[data-s=active]{border-top-color:var(--red)}
+@media(max-width:600px){nav.tabs button{padding:0 12px;font-size:14px}}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+header.mast{border-bottom:3px double var(--rule);padding:28px 0 18px}
+.mrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px}
+.dateline{color:var(--muted);font-size:14px}
+.edu{margin-top:16px;background:var(--amber-soft);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);border-radius:8px;padding:12px 14px;font-size:14.5px}
+.edu b{color:var(--amber)}.notice2{border-left:4px solid var(--red)}.notice2 p{margin:0}.notice2 .r{color:var(--red)}.notice2 .small{font-size:13.5px;color:var(--muted);margin-top:4px}
+nav.tabs{display:flex;gap:6px;margin:18px 0 0;overflow-x:auto;scrollbar-width:none}nav.tabs button{flex:none}
+nav.tabs button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+nav.tabs button[aria-selected=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+section.view{padding:26px 0 60px}section.view[hidden]{display:none}
+.lead{color:var(--muted);max-width:70ch;margin:8px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.card{border:1px solid var(--rule);border-radius:10px;padding:16px 16px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.card.major{border-color:color-mix(in srgb,var(--teal) 45%,var(--rule));box-shadow:0 1px 0 var(--rule)}
+.card h3{font-size:18px}
+.vline{font-size:14px;max-width:80ch;margin:-8px 0 20px;padding:8px 12px;border-radius:8px;border:1px solid var(--rule)}.vline.ok{background:var(--teal-soft)}.vline.no{background:var(--grey-soft)}.vline details{margin-top:6px}.tag.unv{background:#fff3d6;color:#7a4b00}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--grey-soft);color:var(--muted);white-space:nowrap}
+.tag.hcid{background:var(--red-soft);color:var(--red)}.tag.active{background:var(--teal-soft);color:var(--teal)}
+.tag.countdown{background:var(--amber-soft);color:var(--amber)}
+.fig-big{font-family:"Source Serif 4",serif;font-size:22px;font-weight:600}
+.card ul{margin:0;padding-left:18px;font-size:14.5px}
+.src{font-size:13px;color:var(--muted);border-top:1px solid var(--rule);padding-top:8px;margin-top:auto}
+.src a{margin-right:10px;display:inline-block}
+.sect{margin:30px 0 12px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sect span{color:var(--muted);font-size:14px}
+.notices{border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.notices div{display:grid;grid-template-columns:88px 1fr auto;gap:12px;padding:10px 14px;border-top:1px solid var(--rule);font-size:14.5px;align-items:baseline}
+.notices div:first-child{border-top:0}.notices .lv{font-weight:600;color:var(--teal);white-space:nowrap}.notices .dt{color:var(--muted);white-space:nowrap;font-size:13px}
+/* explorer */
+.trip{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px}
+.leg{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:10px;align-items:end;margin-bottom:10px}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+select,input[type=date]{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--teal)}
+.x{min-height:44px;width:44px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--muted);font-size:20px;cursor:pointer}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.cbox{border:1px solid var(--rule);border-radius:12px;margin-top:22px;overflow:hidden}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chead{padding:16px;background:var(--paper);border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.cbody{padding:4px 16px 16px}
+.cbody h4{font:600 13px Inter,sans-serif;color:var(--teal);margin:18px 0 8px;letter-spacing:0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;border-bottom:1px solid var(--rule);padding:6px 8px}
+td{border-bottom:1px solid var(--rule);padding:8px;vertical-align:top}
+td.y{white-space:nowrap;text-align:right}
+.ev-a,.ev-b{color:var(--red);font-weight:600}.ev-c,.ev-d,.ev-e{color:var(--muted)}
+.note{font-size:14px;color:var(--muted)}
+.mal{background:var(--teal-soft);border-radius:8px;padding:10px 12px;font-size:14.5px}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font-size:14px;border:1px solid var(--rule);border-radius:99px;padding:6px 12px;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+/* timeline */
+.tl{border:1px solid var(--rule);border-radius:10px;padding:12px 14px 8px}
+.tlrow{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:10px;align-items:center;font-size:13.5px;padding:3px 0}
+.track{position:relative;height:16px;background:var(--grey-soft);border-radius:4px}
+.bar{position:absolute;top:2px;bottom:2px;border-radius:3px;background:var(--teal)}
+.bar.h{background:var(--red)}.bar.more{background:repeating-linear-gradient(90deg,var(--teal) 0 6px,transparent 6px 9px)}
+.today{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.trip-band{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--amber) 30%,transparent)}
+.axis{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-left:calc(min(190px,40%) + 10px)}
+.alert{margin-top:20px;border:2px solid var(--amber);background:var(--amber-soft);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}.alert.hcid{border-color:var(--red);background:var(--red-soft)}.alert h3,.alert h2.ah{font-size:20px}.alert ul{margin:0;padding-left:18px;font-size:14.5px}
+.vhf{border:1px solid color-mix(in srgb,var(--red) 35%,var(--rule));border-left:4px solid var(--red);border-radius:8px;padding:4px 14px 10px;margin-top:16px;background:color-mix(in srgb,var(--red-soft) 35%,var(--bg))}.vhf h4{color:var(--red)!important}.vrow{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--rule);font-size:14.5px}.vrow ul{margin:0;padding-left:18px}@media(max-width:600px){.vrow{grid-template-columns:1fr;gap:2px}}
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 16px 0}.gl{border:1px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--bg)}.gl span{display:block;font-size:12.5px;color:var(--muted)}.gl b{font-size:15px}.gl.warn{border-color:color-mix(in srgb,var(--amber) 50%,var(--rule));background:var(--amber-soft)}.gl.bad{border-color:color-mix(in srgb,var(--red) 50%,var(--rule));background:var(--red-soft)}.gl.bad b{color:var(--red)}@media(max-width:600px){.glance{grid-template-columns:1fr}}
+ul.plain{list-style:none;padding:0;margin:0 0 6px}ul.plain li{margin-bottom:6px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:10px;vertical-align:1px}.cnt{font:600 14px Inter,sans-serif;color:var(--muted);margin-left:6px}
+.mapbtn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;align-self:flex-start;background:#8e1b22;color:#fff!important;text-decoration:none;font-weight:600;font-size:15px;padding:10px 16px;border-radius:8px;min-height:44px}.mapbtn:hover{background:#a3242c}.mapbtn span{flex-basis:100%;font-weight:400;font-size:12.5px;opacity:.85;margin-left:26px;margin-top:-4px}
+.phmap{background:#fff;color:#8e1b22!important;border-radius:6px;padding:4px 10px;text-decoration:none!important;font-weight:700}
+.summary{border-left:4px solid var(--teal);padding:8px 14px;margin-top:20px;background:var(--paper);border-radius:0 8px 8px 0}
+details{border:1px solid var(--rule);border-radius:8px;padding:10px 14px;margin-top:10px}summary{cursor:pointer;font-weight:600}
+footer{border-top:1px solid var(--rule);padding:20px 0 40px;color:var(--muted);font-size:13.5px}
+@media(max-width:600px){.leg{grid-template-columns:1fr 1fr}.leg .c{grid-column:1/-1}.leg .x{grid-column:2;justify-self:end}
+.notices div{grid-template-columns:1fr}.tlrow{grid-template-columns:1fr}.axis{margin-left:0}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--muted);font-size:12.5px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.cbox{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="mrow">
+    <div><div class="kicker">Weekly infection snapshot with a daily HCID watch</div><h1>Outbreak Watch <span class="tag draftTag">Draft</span></h1><div class="sub">Travel and HCID explorer <span>· HCID: high consequence infectious disease</span></div></div>
+    <div class="dateline" id="dateline"></div>
+  </div>
+  <div id="pheic"></div>
+  <div class="stats" id="stats"></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="t-outbreaks" aria-selected="true" data-v="outbreaks">Today's outbreaks</button>
+    <button role="tab" id="t-explore" aria-selected="false" data-v="explore">Explore a destination</button>
+    <button role="tab" id="t-about" aria-selected="false" data-v="about">Sources and method</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <div class="edu notice2"><p><b class="r">Draft for colleague feedback, not verified or approved for use.</b> <b>Educational resource only:</b> not for clinical decision-making, diagnosis or the care of any patient, and not a medical device. Content is summarised from public sources and may contain errors or be out of date. <b>Always check the linked original source before relying on any figure, date or listing.</b></p><p class="small">For patient care use the <a href="https://www.gov.uk/government/publications/viral-haemorrhagic-fever-algorithm-and-guidance-on-management-of-patients">UKHSA VHF risk assessment algorithm</a>, <a href="https://travelhealthpro.org.uk/countries">TravelHealthPro</a> and your local infection specialists. Comments and corrections to the author, please.</p></div>
+
+<section class="view" id="v-outbreaks">
+  <div class="mapcard" id="mapcard"><div class="maphead"><h2>Where things are happening</h2><div class="legend"><span><i style="background:#8e1b22"></i>WHO public health emergency of international concern (PHEIC)</span><span><i style="background:var(--m-hcid)"></i>Active HCID outbreak</span></div></div><div id="map" class="mapbox"></div><p class="note maphint">Sporadic HCID cases, countdowns and other outbreaks are listed below the map, not shaded. Tap or click any country to explore it.</p></div>
+  <div id="weekly"></div>
+  <p class="lead" id="ob-lead"></p>
+  <div id="ob-groups"></div>
+  <div class="sect" id="notices-sect"><h2>Travel health notices</h2><span>CDC Travel Health Notices and other agency notices</span></div>
+  <div class="notices" id="ob-notices"></div>
+  <div class="sect"><h2>Check live</h2></div>
+  <div class="links" id="live-links"></div>
+</section>
+
+<section class="view" id="v-explore" hidden>
+  <p class="lead">Add one or more countries with travel dates to see what is endemic there, which outbreaks and notices overlap those dates, which HCIDs UKHSA lists for the country, and typical incubation periods for those infections. Nothing here relates to a patient.</p>
+  <form class="trip" id="tripform">
+    <div id="legs"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="addleg">Add another country</button>
+      <button type="submit" class="btn">Show</button>
+    </div>
+  </form>
+  <h2 class="vh">Results</h2>
+  <div id="results"></div>
+</section>
+
+<section class="view" id="v-about" hidden>
+  <h2>How this works</h2>
+  <div class="vline ok" style="margin:12px 0 18px"><b>Created by Dr Angus de Wilton, ID registrar.</b> Comments, corrections and ideas are welcome.<br>The app, its data updates and its source checks were built and are run with an AI model (Claude, Anthropic), under the author's direction. The intended licences are MIT for the code and CC BY 4.0 for the original text; these are being confirmed, so please ask the author before reusing or adapting it. Material from WHO, UKHSA, CDC and other agencies remains under its own terms and is linked rather than copied.</div>
+  <p class="lead">The front page and outbreak matching come from a dated snapshot that is fully rebuilt every Monday from the sources below, with a daily watch for HCID and PHEIC changes. Endemic summaries and incubation periods are static teaching summaries. HCID listings are taken from the UKHSA country-specific risk page, including its evidence codes.</p>
+  <h3>How the data is checked</h3>
+  <p>Every Monday one automated task rebuilds the outbreak data from the sources below. About 90 minutes later a second, separate automated task treats that data as an unverified draft: it re-opens every cited source, confirms each figure, date, country and status, confirms HCID and PHEIC figures on a second independent source, independently lists current HCID and PHEIC events to catch anything missing, and spot-checks the UKHSA HCID listing. It corrects or removes what it cannot support and marks partly confirmed items as "Not fully confirmed". Both tasks are AI, so they can share blind spots; neither is a clinical or expert review.</p>
+  <p>On the other six days a lighter daily watch checks WHO and UKHSA for new, escalating or ended HCID outbreaks and changes to PHEICs, and updates only those items, confirming each change on two sources from different organisations. Other figures and travel notices can be up to a week old; each item shows its own date.</p>
+  <p>To measure the checker, a test every other week plants realistic errors in a private copy of the data and records how many the checker finds.</p>
+  <div id="checkstats"></div>
+  <h3 style="margin-top:20px">Primary sources</h3>
+  <ul id="srclist"></ul>
+  <h3 style="margin-top:20px">UKHSA HCID evidence codes</h3>
+  <table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody id="evtable"></tbody></table>
+  <h3 style="margin-top:20px">Limitations</h3>
+  <ul>
+    <li>Endemic summaries are simplified and do not show sub-national detail, seasonality or recent change for every infection. TravelHealthPro country pages are authoritative for the UK.</li>
+    <li>Incubation periods are typical published ranges; atypical presentations outside them occur.</li>
+    <li>Absence of an outbreak or HCID listing does not mean absence of risk.</li>
+    <li>ProMED reports are linked via search rather than summarised, as full access may need an account.</li>
+    <li>TravelHealthPro country links are built from the country name and occasionally may not resolve; the A to Z list always works.</li>
+  </ul>
+</section>
+<footer><b>Draft prototype, not verified for use.</b> Educational resource. Not for clinical use. Outbreak snapshot: <span id="foot-asof"></span>. Built from public UKHSA, WHO, CDC, ECDC, Africa CDC and ProMED information.<br>Created by Dr Angus de Wilton, ID registrar. Built and maintained with an AI model (Claude, Anthropic). Licence to be confirmed. See Sources and method.</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@3.5.17/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson@1.6.27/build/topojson.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js"></script>
+<script>
+{
+/*OUTBREAKS-START*/
+const SNAPSHOT = {
+ asOf: "2026-11-30",
+ compiled: "30 November 2026, from UKHSA Outbreaks Under Monitoring (weeks 43 to 47), WHO Disease Outbreak News (to 20 November), TravelHealthPro outbreak surveillance (to 27 November), NCDC and DRC INSP data via TravelHealthPro and UKHSA, CDC H5 situation summary (27 November), the UKHSA HCID country-specific risk page (updated 19 November, unchanged), and CDC and Canada travel health notices (checked 30 November)",
+ events: [
+  {id:"polio-pheic",nomap:true,major:false,title:"Polio: international spread of poliovirus",hcid:false,status:"active",start:"2014-05-05",end:null,countries:["Afghanistan","Pakistan"],
+   fig:"29 wild poliovirus type 1 cases in 2026: 25 Afghanistan, 4 Pakistan (WHO, 13 Nov 2026)",
+   points:["PHEIC declared 5 May 2014; on 12 November 2026 the WHO Director-General accepted the Emergency Committee's advice (46th meeting, 30 September 2026) that it continues to be a PHEIC","Wild poliovirus type 1 is endemic only in Afghanistan and Pakistan","As of 15 September 2026, WHO listed 24 countries as infected with cVDPV2, including the United Kingdom, Germany, Nigeria and the Democratic Republic of the Congo","Temporary Recommendations for infected countries extended for a further three months","MesVaccins (16 Nov 2026), citing the WHO EMRO polio bulletin, reports 50 wild poliovirus type 1 cases in Afghanistan in 2026 to epi week 43 (ending 1 November); later than the WHO statement figures","Shown here for completeness; countries are not shaded on the map, as polio is not an HCID"],
+   src:[{t:"WHO 46th polio IHR Emergency Committee statement, 13 Nov 2026",u:"https://www.who.int/news/item/13-11-2026-statement-of-the-forty-sixth-meeting-of-the-polio-ihr-emergency-committee"},{t:"GPEI: Public Health Emergency status",u:"https://polioeradication.org/public-health-emergency-status/"},{t:"TravelHealthPro: polio PHEIC",u:"https://travelhealthpro.org.uk/news/polio-public-health-emergency-of-international-concern"},{t:"MesVaccins: WPV1 in Afghanistan, 16 Nov 2026",u:"https://www.mesvaccins.net/web/news/24584-afghanistan-le-nombre-de-cas-de-polio-a-poliovirus-sauvage-de-type-1-pvs1-en-2026-50-est-d-ores-et-deja-plus-de-deux-fois-superieur-au-total-enregistre-sur-l-ensemble-de-l-annee-2025-21"}]},
+  {id:"bvd-drc",map:{t:"WHO health zone map (Figure 1, DON 20 Nov 2026)",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630"},major:true,title:"Ebola disease (Bundibugyo virus), DRC",hcid:true,status:"active",start:"2026-05-15",end:null,countries:["Congo (Democratic Republic)"],
+   fig:"12,021 confirmed cases, 5,904 deaths (DRC data to 24 Nov 2026, via ECDC)",
+   points:["ECDC (25 Nov 2026), citing DRC sitrep 194: 69 of 178 health zones affected in 8 provinces since the start of the outbreak","DRC national data to 20 November 2026 (INSP sitrep 190, via UKHSA week 47): 11,762 confirmed cases, 5,775 deaths, up 386 cases and 207 deaths on the previous week","WHO (DON 20 Nov 2026): 11,613 confirmed cases, 5,678 deaths to 17 November; crude CFR 48.9%; 68 health zones in 8 provinces, 48 with cases in the past 21 days","Most affected to 20 November: Ituri (8,028 cases, 3,791 deaths), Nord-Kivu (3,055 cases, 1,708 deaths); TravelHealthPro reports 11,821 cases, 5,810 deaths as of 21 November","Watsa health zone (Haut-Uélé) most recently affected (UKHSA week 47)","PHEIC declared 17 May 2026; on 18 November 2026 the WHO Director-General determined it continues to be a PHEIC","CDC: Level 4 (avoid all travel) Ituri and Nord-Kivu; Level 3 Haut-Uélé and Tshopo","Largest recorded Bundibugyo outbreak; UKHSA assesses UK population risk as low"],
+   src:[{t:"WHO DON 20 Nov 2026",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630"},{t:"ECDC Ebola update 26 Nov 2026",u:"https://www.ecdc.europa.eu/en/public-health-events/2026-eip-00026/2026-11-26"},{t:"UKHSA OUM week 47",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-47-week-ending-22-november-2026"},{t:"DRC INSP sitrep 190 (20 Nov 2026)",u:"https://insp.cd/sitrep-n190-mve-bdbv-20-11-2026/"},{t:"TravelHealthPro outbreaks",u:"https://travelhealthpro.org.uk/outbreaks"},{t:"CDC notices",u:"https://wwwnc.cdc.gov/travel/notices"}]},
+  {id:"bvd-ken",major:true,title:"Ebola disease (Bundibugyo virus), Kenya",hcid:true,status:"countdown",start:"2026-10-06",end:null,countries:["Kenya"],
+   fig:"9 confirmed cases, 2 deaths",
+   points:["Imported index case from DRC, travelled by road to Kampala then flew to Nairobi, arriving 3 October 2026","8 secondary cases in one cluster (4 family, 4 health and care workers)","No new cases since 19 October 2026; all hospitalised cases recovered, last discharged 11 November; 42-day countdown under way","No evidence of transmission outside the cluster (WHO; Kenya MoH via UKHSA week 47)"],
+   src:[{t:"WHO DON 20 Nov 2026",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630"},{t:"UKHSA OUM week 47",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-47-week-ending-22-november-2026"},{t:"WHO AFRO: travel route of Kenya's first Ebola case (19 Oct 2026)",u:"https://afro.who.int/sites/default/files/2026-10/Travel%20route%20of%20Kenya%27s%20first%20Ebola%20case%20infographic%20poster%20with%20map%20(19%20Oct%202026).pdf"}]},
+  {id:"bvd-nga",major:false,title:"Ebola disease (Bundibugyo virus), imported case, Nigeria",hcid:true,status:"countdown",start:"2026-10-20",end:null,countries:["Nigeria"],
+   fig:"1 confirmed imported case (Abuja)",
+   points:["Reported 20 October 2026 in the Federal Capital Territory after travel from Uganda","No local transmission reported; 62 contacts completed 21-day follow-up by 13 November","Patient evacuated to Switzerland on 26 October and discharged 11 November; 42-day countdown under way","No further cases reported (UKHSA week 47)"],
+   src:[{t:"WHO DON 20 Nov 2026",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON630"},{t:"UKHSA OUM week 47",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-47-week-ending-22-november-2026"}]},
+  {id:"yf-afro",major:true,title:"Yellow fever, West and Central Africa",hcid:false,status:"active",start:"2026-01-01",end:null,countries:["Côte d'Ivoire","Burkina Faso","Cameroon","Ghana","Nigeria","Central African Republic","Guinea","Liberia","Togo"],
+   fig:"67 confirmed cases, 18 deaths (1 Jan to 12 Oct 2026)",
+   points:["Côte d'Ivoire 30 cases (18 in Bounkani region), Burkina Faso 15, Cameroon 9, Ghana 4, Nigeria 4, CAR 2, Guinea, Liberia, Togo 1 each","Recent activity concentrated in Burkina Faso, Côte d'Ivoire, Ghana and Liberia, including border areas","WHO regional risk moderate (27 Oct 2026); global risk low","Risk factors: outdoor work near forests, mining, agriculture; unvaccinated","CDC Level 2 notice for Burkina Faso, Côte d'Ivoire and Ghana (updated 9 Nov 2026)"],
+   src:[{t:"WHO DON 6 Nov 2026",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON624"},{t:"CDC notices",u:"https://wwwnc.cdc.gov/travel/notices"}]},
+  {id:"lassa-nga",major:false,endemic:true,title:"Lassa fever (endemic, 2026 season), Nigeria",hcid:true,status:"active",start:"2026-01-01",end:null,countries:["Nigeria"],
+   fig:"1,226 confirmed cases, 278 deaths (2026, as of 15 Nov 2026)",
+   points:["NCDC data via TravelHealthPro (26 Nov 2026): also 9,264 suspected and 6 probable cases; confirmed cases in 26 states; higher than the same period in 2025","NCDC week 44 (to 1 Nov 2026): 1,186 confirmed cases in 122 LGAs; CFR 23.4% among confirmed cases","Same point in 2025 (week 44): 966 confirmed cases, 177 deaths","Dry-season peak usually December to April"],
+   src:[{t:"TravelHealthPro: Lassa fever (26 Nov 2026)",u:"https://travelhealthpro.org.uk/diseases/lassa-fever"},{t:"NCDC Lassa sitrep week 44 2026",u:"https://ncdc.gov.ng/themes/common/files/sitreps/e1cad9ad801ce69189f3fc9994919a5f.pdf"},{t:"NCDC sitreps",u:"https://ncdc.gov.ng/diseases/sitreps"}]},
+  {id:"lassa-lbr",major:false,endemic:true,title:"Lassa fever (endemic, 2026), Liberia",hcid:true,status:"active",start:"2026-01-01",end:null,countries:["Liberia"],
+   fig:"41 confirmed cases, 15 deaths (to epi week 45, 8 Nov 2026)",
+   points:["NPHIL (epi week 45): four counties currently in an outbreak, including Bong, Grand Bassa and Grand Cape Mount","TravelHealthPro: 33 cases, 11 deaths as of 30 August 2026"],
+   src:[{t:"NPHIL bulletin epi week 45 2026",u:"https://www.nphil.gov.lr/wp-content/uploads/2026/11/Liberia-Early-Warning-Disease-Surveillance-Bulletin-Epi-week-45-2026.pdf"},{t:"TravelHealthPro: Lassa fever",u:"https://travelhealthpro.org.uk/diseases/lassa-fever"}]},
+  {id:"lassa-sle",unverified:true,sporadic:true,major:false,endemic:true,title:"Lassa fever (endemic, 2026), Sierra Leone",hcid:true,status:"active",start:"2026-01-01",end:null,countries:["Sierra Leone"],
+   fig:"At least 1 confirmed fatal case in 2026 (Bonthe District, 3 March)",
+   points:["A 36-year-old pregnant woman died in Bonthe District on 3 March 2026 after testing positive for Lassa fever (WHO, via TravelHealthPro)","UKHSA lists Lassa in Sierra Leone with community or zoonotic transmission, latest year 2026"],
+   src:[{t:"TravelHealthPro: Lassa fever",u:"https://travelhealthpro.org.uk/diseases/lassa-fever"},{t:"UKHSA HCID country risk",u:"https://www.gov.uk/guidance/high-consequence-infectious-disease-country-specific-risk"}]},
+  {id:"mers-qat",sporadic:true,major:false,title:"MERS-CoV, Qatar",hcid:true,status:"active",start:"2026-08-05",end:null,countries:["Qatar"],
+   fig:"2 confirmed cases, no deaths",
+   points:["Confirmed 5 and 25 August 2026; notified to WHO 29 October","Both had occupational exposure to dromedary camels at separate farms","99 contacts tested negative; no secondary cases; Qatar's first cases since 2022","WHO (DON 13 Nov 2026): likely sporadic zoonotic infections; regional and global risk assessed as moderate"],
+   src:[{t:"WHO DON 13 Nov 2026",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON626"},{t:"UKHSA OUM week 46",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-46-week-ending-15-november-2026"}]},
+  {id:"mers-ksa",sporadic:true,major:false,title:"MERS-CoV, Saudi Arabia",hcid:true,status:"active",start:"2026-01-01",end:null,countries:["Saudi Arabia"],
+   fig:"8 confirmed cases, 1 death (2026, ECDC as of 13 Nov 2026)",
+   points:["Onsets March to September 2026","Riyadh (2), Makkah (2), Al-Jawf, Eastern Region, Northern Borders and Tabuk (1 each) (ECDC)","2 had direct camel contact; 6 had no known camel exposure","No epidemiological links between cases and none in health workers"],
+   src:[{t:"ECDC MERS-CoV update 16 Nov 2026",u:"https://www.ecdc.europa.eu/en/public-health-events/2012-eip-00049/2026-11-16"},{t:"ECDC MERS-CoV update 19 Oct 2026",u:"https://www.ecdc.europa.eu/en/public-health-events/2012-eip-00049/2026-10-19"},{t:"UKHSA OUM week 42",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-42-week-ending-16-october-2026"}]},
+  {id:"cchf-afg",unverified:true,major:false,title:"Crimean-Congo haemorrhagic fever, Afghanistan",hcid:true,status:"active",start:"2026-01-01",end:null,countries:["Afghanistan"],
+   fig:"1,792 suspected cases, 74 deaths (2026 to 31 Oct)",
+   points:["123 suspected cases and 3 deaths in October 2026, down 44% on September (220 cases, 5 deaths)","2025 full year: 1,505 cases, 102 deaths","Source: Afghanistan emergency situation report issue 69, via UKHSA week 47; UKHSA week 43 cited the WHO EMRO report for September"],
+   src:[{t:"UKHSA OUM week 47",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-47-week-ending-22-november-2026"},{t:"UKHSA OUM week 43",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-43-week-ending-25-october-2026"}]},
+  {id:"cchf-mrt",unverified:true,sporadic:true,major:false,title:"Crimean-Congo haemorrhagic fever, Mauritania",hcid:true,status:"active",start:"2026-01-01",end:null,countries:["Mauritania"],
+   fig:"3 confirmed cases, 2 deaths (2026)",
+   points:["Cases in Trarza and Assaba regions; latest fatal case reported week ending 25 October 2026","Previous confirmed human case was in 2023"],
+   src:[{t:"UKHSA OUM week 45",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-45-week-ending-8-november-2026"}]},
+  {id:"junin-arg",major:false,title:"Argentine haemorrhagic fever (Junin virus), Argentina",hcid:true,status:"active",start:"2026-01-01",end:null,countries:["Argentina"],
+   fig:"276 suspected cases, 22 confirmed (to 5 Sep 2026)",
+   points:["Confirmed cases in Córdoba (11), Santa Fe (9), Buenos Aires (2)","Same period in 2025: 50 confirmed cases (481 suspected)","Endemic in Buenos Aires, Córdoba, Santa Fe, La Pampa; most cases in the April to July harvest season"],
+   src:[{t:"UKHSA OUM week 42",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-42-week-ending-16-october-2026"},{t:"Argentina Boletín Epidemiológico SE 39",u:"https://www.argentina.gob.ar/noticias/actualizacion-del-boletin-epidemiologico-nacional-de-la-semana-ndeg-39"}]},
+  {id:"h5n1-usa",sporadic:true,major:false,title:"Avian influenza A(H5), dairy-linked human cases, USA",hcid:true,status:"active",start:"2026-10-15",end:null,countries:["United States"],
+   fig:"Washington State: 3 cases, 1 death (Yakima County); Oregon: 1 case (Morrow County)",
+   points:["Washington cases all linked to infected dairy cattle (UKHSA week 44)","Oregon: H5 case confirmed 18 November 2026, linked to a dairy cattle outbreak in Morrow County; mild illness, not hospitalised (Oregon Health Authority, 19 Nov)","CDC: 76 human H5 cases in the US since February 2024 (as of 27 Nov 2026)"],
+   src:[{t:"UKHSA OUM week 47",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-47-week-ending-22-november-2026"},{t:"Oregon Health Authority, 19 Nov 2026",u:"https://www.oregon.gov/oha/ERD/Pages/OHA-confirms-states-first-human-case-of-avian-influenza-of-2026-11.19.2026.aspx"},{t:"UKHSA OUM week 44",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-44-week-ending-1-november-2026"},{t:"ECDC 9 Nov 2026",u:"https://www.ecdc.europa.eu/en/public-health-events/2024-irv-00003/2026-11-09"},{t:"CDC H5 situation summary",u:"https://www.cdc.gov/bird-flu/situation-summary/index.html"}]},
+  {id:"h5n1-khm",unverified:true,sporadic:true,major:false,title:"Avian influenza A(H5N1), Cambodia",hcid:true,status:"active",start:"2026-01-01",end:null,countries:["Cambodia"],
+   fig:"5 human cases, 1 death in 2026 (WHO WPRO, data to 7 Oct, published 13 Nov 2026)",
+   points:["Latest case: man in his 40s, Oddar Meanchey Province; onset 24 September, confirmed 27 September 2026; since recovered","Poultry farmer with contact with sick and dead chickens (ECDC)","No further cases reported in the WHO Western Pacific update of 13 November 2026","Sources differ: ECDC (29 Sep 2026) reported the September case as Cambodia's sixth of 2026; the more recent WHO WPRO table lists 5"],
+   src:[{t:"WHO WPRO avian influenza update 13 Nov 2026",u:"https://cdn.who.int/media/docs/default-source/wpro---documents/emergency/surveillance/avian-influenza/ai_20261113.pdf"},{t:"WHO WPRO avian influenza update 9 Oct 2026",u:"https://cdn.who.int/media/docs/default-source/wpro---documents/emergency/surveillance/avian-influenza/ai_20261009.pdf"},{t:"ECDC 29 Sep 2026",u:"https://www.ecdc.europa.eu/en/public-health-events/2005-eip-00099/2026-09-29"}]},
+  {id:"h5n1-chn",sporadic:true,major:false,title:"Avian influenza A(H5N1), case detected at border, China",hcid:true,status:"active",start:"2026-11-01",end:null,countries:["China"],
+   fig:"1 confirmed case, detected in Guangxi (WHO WPRO, 20 Nov 2026)",
+   points:["Adult male resident of Quang Ninh Province, Viet Nam, who travelled regularly between Viet Nam and China for business","Onset 1 November 2026; a specimen collected at Dongxing Port, Guangxi, on 2 November tested positive in China; later specimens collected in Viet Nam were negative","No known exposure to poultry, other animals or contaminated environments; clinically stable as of 4 November; place of infection not stated","Two household contacts tested negative; no further cases reported (ECDC, 24 Nov 2026)"],
+   src:[{t:"WHO WPRO avian influenza update 20 Nov 2026",u:"https://cdn.who.int/media/docs/default-source/wpro---documents/emergency/surveillance/avian-influenza/ai_20261120.pdf"},{t:"ECDC avian influenza update 24 Nov 2026",u:"https://www.ecdc.europa.eu/en/public-health-events/2005-eip-00099/2026-11-24"}]},
+  {id:"plague-mdg",unverified:true,sporadic:true,endemic:true,major:false,title:"Plague, including pneumonic cases, Madagascar",hcid:true,status:"active",start:"2026-07-20",end:null,countries:["Madagascar"],
+   fig:"44 confirmed plague cases, 11 deaths (20 Jul to 18 Nov 2026); 4 confirmed pneumonic cases in one cluster",
+   points:["Cases in 13 districts from 20 July to 18 November 2026 (Malagasy health authorities, via media report cited by UKHSA week 47)","Cluster of 4 confirmed pneumonic plague cases in Ambatofinandrahana district (Amoron'i Mania): 3 recovered, 1 in treatment","Cluster identified among contacts traced after 6 deaths in one family a month earlier; no link to plague established for those deaths, as no samples were tested","Plague is endemic in Madagascar, with a seasonal rise from about September to April; pneumonic plague is the HCID form"],
+   src:[{t:"UKHSA OUM week 47",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-47-week-ending-22-november-2026"},{t:"FAAPA/MAP, 20 Nov 2026 (French)",u:"https://www.faapa.info/blog/madagascar-44-cas-de-peste-confirmes-dont-11-deces-depuis-juillet/"}]},
+  {id:"h9n2-chn",major:false,title:"Avian influenza A(H9N2), China",hcid:false,status:"active",start:"2026-01-09",end:null,countries:["China"],
+   fig:"37 human cases (9 Jan to 29 Oct 2026)",
+   points:["Mostly mild, linked to poultry; 29 cases in all of 2025","No evidence of sustained human-to-human transmission (WHO)"],
+   src:[{t:"UKHSA OUM week 45",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-45-week-ending-8-november-2026"}]},
+  {id:"cholera-drc",major:false,title:"Cholera, Democratic Republic of the Congo",hcid:false,status:"active",start:"2026-01-01",end:null,countries:["Congo (Democratic Republic)"],
+   fig:"65,698 suspected cases, 1,892 suspected deaths (2026, as of 2 Nov 2026)",
+   points:["Cases reported from 22 provinces (TravelHealthPro, 17 Nov 2026, citing the WHO week 44 situation report)","Most affected provinces: Haut-Katanga, Haut-Lomami, Tanganyika, Nord-Kivu and Sud-Kivu"],
+   src:[{t:"TravelHealthPro: DRC outbreak surveillance (17 Nov 2026)",u:"https://travelhealthpro.org.uk/countries/democratic-republic-of-the-congo"}]},
+  {id:"yf-ssd",major:false,title:"Yellow fever, South Sudan",hcid:false,status:"active",start:"2026-01-01",end:null,countries:["South Sudan"],
+   fig:"9 confirmed cases, 6 deaths (2026, as of 22 Nov 2026)",
+   points:["Cases in Yei and Morobo counties (Central Equatoria)","Reported in the WHO South Sudan weekly situation update for week 47 (16 to 22 November 2026), via TravelHealthPro (26 Nov)"],
+   src:[{t:"TravelHealthPro: South Sudan (26 Nov 2026)",u:"https://travelhealthpro.org.uk/countries/south-sudan"},{t:"TravelHealthPro outbreaks",u:"https://travelhealthpro.org.uk/outbreaks"}]},
+  {id:"dip-sen",major:false,title:"Diphtheria, Senegal",hcid:false,status:"active",start:"2026-01-01",end:null,countries:["Senegal"],
+   fig:"619 confirmed cases, 18 deaths (as of 22 Nov 2026)",
+   points:["Cases reported from 13 regions (TravelHealthPro, 27 Nov 2026)","CDC Level 1 notice covers diphtheria in sub-Saharan Africa"],
+   src:[{t:"TravelHealthPro outbreaks (27 Nov 2026)",u:"https://travelhealthpro.org.uk/outbreaks"}]},
+  {id:"cholera-zmb",major:false,title:"Cholera, Zambia",hcid:false,status:"active",start:"2026-01-01",end:null,countries:["Zambia"],
+   fig:"3,730 cases (519 confirmed), 83 deaths (as of 25 Nov 2026)",
+   points:["Cases in 29 districts across 8 provinces (TravelHealthPro, 25 Nov 2026)"],
+   src:[{t:"TravelHealthPro outbreaks (25 Nov 2026)",u:"https://travelhealthpro.org.uk/outbreaks"}]},
+  {id:"cholera-kor",major:false,title:"Cholera, locally acquired case, South Korea",hcid:false,status:"active",start:"2026-11-06",end:null,countries:["South Korea"],
+   fig:"1 confirmed locally acquired case (Vibrio cholerae O1 Ogawa)",
+   points:["Changwon, Gyeongnam Province; sought care 6 November, confirmed 18 November 2026 (KDCA, via UKHSA week 47)","No overseas travel in the previous two months; route of infection under investigation","First locally acquired cholera case in South Korea since 2016"],
+   src:[{t:"UKHSA OUM week 47",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-47-week-ending-22-november-2026"}]},
+  {id:"chik-che",major:false,title:"Chikungunya, locally acquired, Switzerland",hcid:false,status:"active",start:"2026-08-10",end:null,countries:["Switzerland"],
+   fig:"4 locally acquired cases, Ticino (WHO, 17 Nov 2026)",
+   points:["Aedes albopictus established in Ticino (first reported there in 2003)","Ticino authorities assess risk as low"],
+   src:[{t:"UKHSA OUM week 45",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-45-week-ending-8-november-2026"},{t:"WHO DON 17 Nov 2026",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON627"}]},
+  {id:"sham-fra",major:false,title:"Shamonda virus, first human case, France",hcid:false,status:"active",start:"2026-09-23",end:null,countries:["France"],
+   fig:"1 fatal case (immunosuppressed patient)",
+   points:["Suspected Culicoides midge bite in eastern France; virus circulating in animals, mainly cattle, since spring 2026","French authorities: no risk to the general population"],
+   src:[{t:"UKHSA OUM week 43",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-43-week-ending-25-october-2026"},{t:"WHO DON 2 Nov 2026",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON623"}]},
+  {id:"h1n1v-bra",major:false,title:"Swine influenza A(H1N1)v, Brazil",hcid:false,status:"active",start:"2026-07-16",end:null,countries:["Brazil"],
+   fig:"1 fatal case, Santa Catarina",
+   points:["No travel or direct swine contact; possible indirect exposure via neighbour's pigs","WHO assesses risk as low"],
+   src:[{t:"UKHSA OUM week 44",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-44-week-ending-1-november-2026"}]}
+ ],
+ notices: [
+  {lv:"CDC L4",t:"Ebola (Bundibugyo): Ituri and Nord-Kivu provinces",u:"https://wwwnc.cdc.gov/travel/notices/level4/ebola-drc-provinces",c:["Congo (Democratic Republic)"],d:"2026-08-04"},
+  {lv:"CDC L3",t:"Ebola (Bundibugyo): Haut-Uélé and Tshopo provinces",u:"https://wwwnc.cdc.gov/travel/notices/level2/ebola-democratic-republic-of-the-congo",c:["Congo (Democratic Republic)"],d:"2026-08-04"},
+  {lv:"CDC L2",t:"Ebola (Bundibugyo): Uganda and unaffected DRC provinces",u:"https://wwwnc.cdc.gov/travel/notices/watch/ebola-uganda",c:["Uganda","Congo (Democratic Republic)"],d:"2026-08-28"},
+  {lv:"CDC L2",t:"Malaria in Panama",c:["Panama"],d:"2026-11-17"},
+  {lv:"CDC L2",t:"Yellow fever in Burkina Faso, Côte d'Ivoire and Ghana",c:["Burkina Faso","Côte d'Ivoire","Ghana"],d:"2026-11-09"},
+  {lv:"CDC L2",t:"Yellow fever in Colombia",u:"https://wwwnc.cdc.gov/travel/notices/level2/yellow-fever-colombia",c:["Colombia"],d:"2026-10-16"},
+  {lv:"CDC L2",t:"Global polio",u:"https://wwwnc.cdc.gov/travel/notices/level2/global-polio",c:["Afghanistan","Algeria","Angola","Benin","Botswana","Burkina Faso","Burundi","Cameroon","Central African Republic","Chad","Côte d'Ivoire","Congo (Democratic Republic)","Egypt","Guinea","Indonesia","Kenya","Liberia","Madagascar","Malawi","Mali","Mauritania","Mozambique","Niger","Nigeria","Pakistan","Congo","Senegal","Sierra Leone","Somalia","Sudan","Tanzania","Yemen","Zambia","Zimbabwe"],d:"2026-09-23"},
+  {lv:"CDC L2",t:"Chikungunya in Nicaragua",c:["Nicaragua"],d:"2026-09-03"},
+  {lv:"CDC L2",t:"Zika in Indonesia",c:["Indonesia"],d:"2026-08-07"},
+  {lv:"CDC L2",t:"Chikungunya in Costa Rica",c:["Costa Rica"],d:"2026-07-30"},
+  {lv:"CDC L2",t:"Chikungunya in French Guiana",c:["French Guiana"],d:"2026-06-04"},
+  {lv:"CDC L2",t:"Malaria in Mayotte",c:[],d:"2026-06-02"},
+  {lv:"CDC L2",t:"Meningococcal disease in the Democratic Republic of the Congo",c:["Congo (Democratic Republic)"],d:"2026-03-24"},
+  {lv:"CDC L1",t:"Multidrug-resistant typhoid fever in Senegal",c:["Senegal"],d:"2026-11-18"},
+  {lv:"CDC L1",t:"Global dengue",c:[],d:"2026-11-10"},
+  {lv:"CDC L1",t:"Ebola (Bundibugyo) in Kenya",c:["Kenya"],d:"2026-10-19"},
+  {lv:"CDC L1",t:"Hepatitis A in Costa Rica",c:["Costa Rica"],d:"2026-09-18"},
+  {lv:"CDC L1",t:"Paratyphoid fever in Yemen",c:["Yemen"],d:"2026-08-26"},
+  {lv:"CDC L1",t:"Diphtheria in sub-Saharan Africa",c:[],d:"2026-08-25"},
+  {lv:"CDC L1",t:"Diphtheria in Haiti",c:["Haiti"],d:"2026-06-25"},
+  {lv:"CDC L1",t:"Hepatitis A in Canada",c:["Canada"],d:"2026-06-04"},
+  {lv:"CDC L1",t:"Rocky Mountain spotted fever in Mexico",u:"https://wwwnc.cdc.gov/travel/notices/level1/rmsf-mexico",c:["Mexico"],d:"2025-12-23"},
+  {lv:"CDC L1",t:"Global measles",c:[],d:"2025-05-28"},
+  {lv:"Canada L3",t:"Ebola disease in Democratic Republic of the Congo",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/549",c:["Congo (Democratic Republic)"],d:"2026-11-02"},
+  {lv:"Canada L1",t:"Yellow fever: advice for travellers",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/547",c:[],d:"2026-11-02"},
+  {lv:"Canada L2",t:"Chikungunya: Costa Rica, Cuba, French Guiana, Nicaragua, Suriname",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/540",c:["Costa Rica","Cuba","French Guiana","Nicaragua","Suriname"],d:"2026-10-13"},
+  {lv:"Canada L2",t:"Mpox: Angola, Madagascar",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/515",c:["Angola","Madagascar"],d:"2026-10-13"},
+  {lv:"Canada L1",t:"Avian influenza: advice for travellers",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/502",c:[],d:"2026-10-01"},
+  {lv:"Canada L2",t:"Polio: advice for travellers",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/508",c:[],d:"2026-09-09"},
+  {lv:"Canada L1",t:"Dengue: advice for travellers",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/517",c:[],d:"2026-09-08"},
+  {lv:"Canada L1",t:"Diphtheria: advice for travellers",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/528",c:[],d:"2026-06-22"},
+  {lv:"Canada L1",t:"Measles: advice for travellers",u:"https://travel.gc.ca/travelling/health-safety/travel-health-notices/504",c:[],d:"2025-11-13"}
+ ]
+};
+/*OUTBREAKS-END*/
+/*VERIFY-START*/
+const VERIFY = {forAsOf:"2026-11-30", at:"30 Nov 2026, 07:21", checked:58, confirmed:47, corrected:8, removed:0, added:1, notes:["Added: avian influenza A(H5N1), single case detected at Dongxing Port, Guangxi, China, in a Viet Nam resident (onset 1 November), from the WHO Western Pacific update of 20 November and ECDC (24 November).","Ebola, DRC: headline updated to 12,021 confirmed cases and 5,904 deaths (DRC data to 24 November, via ECDC 26 November), newer than the 20 November figure; WHO DON630 figures to 17 November are consistent.","Avian influenza A(H5N1), Cambodia: sources still conflict; headline now uses the more recent WHO WPRO table (5 cases, 1 death in 2026) and notes ECDC's count of 6; marked not fully confirmed.","Plague, Madagascar: figures confirmed on UKHSA week 47 and a FAAPA news report, but no WHO, Africa CDC or ministry page found, so marked not fully confirmed.","CCHF, Afghanistan: UKHSA week 47 cites emergency situation report 69 without naming WHO, so the source point was reworded; still UKHSA only, so not fully confirmed.","Argentine haemorrhagic fever: the 481 figure for 2025 is suspected cases (Argentina national bulletin SE 39), corrected from 'notified'.","Chikungunya, Switzerland: start date corrected to 10 August 2026, the earliest onset given in WHO DON627.","Shamonda virus, France: start date corrected to 23 September 2026, the onset date given in WHO DON623.","CDC notice title corrected to 'Rocky Mountain spotted fever in Mexico' to match the CDC page.","Lassa fever, Sierra Leone and CCHF, Mauritania remain not fully confirmed (UK sources only). The CDC Level 3 Ebola notice page blocks automated access; its title was confirmed from a search result for the same URL.","HCID spot check of 12 countries (Nigeria, Sierra Leone, DRC, Uganda, Kenya, Qatar, Guinea, Argentina, India, Afghanistan, Madagascar, Mauritania): no mismatches with the UKHSA page (updated 19 November).","PHEICs confirmed in force: Ebola (Bundibugyo) in DRC (WHO DON630, continued 18 November) and polio (WHO statement 13 November). No HCID outbreak was declared over in the last 30 days."]};
+/*VERIFY-END*/
+/*CHECKSTATS-START*/
+const CHECKSTATS = {runs:[{date:"2026-11-28",planted:6,caught:6,falseAlarms:0,missed:[]}]};
+/*CHECKSTATS-END*/
+/*WATCH-START*/
+const WATCH = {at:"2026-12-01", changes:[]};
+/*WATCH-END*/
+/*WEEKLY-START*/
+const WEEKLY = {weekOf:"2026-11-30", items:[{b:"Ebola (Bundibugyo), DRC: updated WHO temporary recommendations.",t:"On 25 November 2026 the WHO Director-General issued updated temporary recommendations, following the IHR Emergency Committee's advice of 17 November, and confirmed the epidemic continues to be a PHEIC (WHO, 27 November). WHO has verified at least 94 attacks on health care in the DRC since the PHEIC was declared.",u:"https://www.who.int/news/item/27-11-2026-who-issues-updated-ebola-response-recommendations--calling-for-improved-security-and-accelerated-research"},{b:"Ebola (Bundibugyo), DRC: over 12,000 confirmed cases.",t:"DRC reported 12,021 confirmed cases and 5,904 deaths (data to 24 November 2026), up 517 cases and 274 deaths on data to 16 November. 69 of 178 health zones in 8 provinces have been affected; Ituri has 8,140 cases and Nord-Kivu 3,181 (ECDC, 26 November).",u:"https://www.ecdc.europa.eu/en/public-health-events/2026-eip-00026/2026-11-26"},{b:"Ebola, Kenya and Nigeria: no new cases.",t:"Kenya remains at 9 confirmed cases and 2 deaths, with all contacts having completed quarantine by 11 November; Nigeria's single imported case was discharged on 11 November and all 62 contacts completed quarantine by 13 November (ECDC, 26 November 2026).",u:"https://www.ecdc.europa.eu/en/public-health-events/2026-eip-00026/2026-11-26"},{b:"Avian influenza A(H5N1), USA: WHO report on dairy-linked cases.",t:"WHO (24 November 2026) reported 3 confirmed cases among dairy farm workers in Yakima County, Washington, one of whom died on 1 November, the first death reported globally after exposure to infected dairy cattle. Oregon reported a further mild case linked to dairy cattle in Morrow County on 19 November (UKHSA week 47). WHO assesses general population risk as low.",u:"https://www.who.int/emergencies/disease-outbreak-news/item/2026-DON629"},{b:"Pneumonic plague, Madagascar: new cluster.",t:"UKHSA (week 47, published 26 November 2026) reports, from a 20 November media report, 4 confirmed pneumonic plague cases in Ambatofinandrahana district, and 44 confirmed plague cases including 11 deaths across 13 districts between 20 July and 18 November. Plague is endemic in Madagascar, with a seasonal rise from September to April.",u:"https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026/outbreaks-under-monitoring-week-47-week-ending-22-november-2026"},{b:"Travel notices and HCID listing: no change.",t:"No new or updated CDC Travel Health Notices since 18 November 2026 (checked 30 November). The UKHSA HCID country-specific risk page was last updated on 19 November 2026 (Qatar), with no change this week.",u:"https://wwwnc.cdc.gov/travel/notices"}]};
+/*WEEKLY-END*/
+
+/*HCID-START*/
+const HCID_ASOF = "2026-11-19";
+const HCID = {"Nigeria":"H5N1 a 2007;CCHF a 2014 human serology 2019;EBO b 2014 imported case 2026;LAS a 2026;MERS d 2019",
+ "Ghana":"CCHF d 2011;LAS a 2023;MAR a 2022",
+ "Sierra Leone":"EBO a 2014;LAS a 2026",
+ "Liberia":"CCHF d 2023;EBO a 2014;LAS a 2026;MAR d 2023",
+ "Guinea":"CCHF d 2021;EBO a 2021;MAR a 2021;LAS a 2025 isolated cases 2026",
+ "Côte d'Ivoire":"CCHF a 2022;EBO a 1994;LAS d 2008",
+ "Senegal":"CCHF a 2026;EBO c 2014;LAS e",
+ "Gambia":"",
+ "Mali":"CCHF a 2020;EBO b 2014;LAS a 2019",
+ "Burkina Faso":"CCHF a 1983;LAS a 2017",
+ "Niger":"",
+ "Benin":"EBO d 1983;CCHF d 1983;LAS a 2023",
+ "Togo":"LAS a 2022",
+ "Mauritania":"CCHF a 2026",
+ "Cameroon":"CCHF a 2008;EBO d 2023;LAS d 2021;MAR d 2023",
+ "Congo (Democratic Republic)":"CCHF a 2008;EBO a 2026;MAR a 1998;PLA a 2024",
+ "Congo":"CCHF d 1976;EBO a 2003",
+ "Gabon":"EBO a 2001",
+ "Central African Republic":"CCHF d 2012;EBO d 1995;LAS d 1993",
+ "Equatorial Guinea":"CCHF d 1985;EBO d 1987;MAR a 2023",
+ "Chad":"EBO d 1987",
+ "Angola":"MAR a 2004;PLA a 1981",
+ "Uganda":"CCHF a 2026;EBO a 2025 limited local transmission 2026;LAS d 1984;MAR a 2017 isolated cases 2026;PLA b 2019",
+ "Kenya":"CCHF a 2020;EBO b 2026;MAR a 1987;MERS a 2019;PLA a 1990",
+ "Tanzania":"CCHF a 1986;MAR a 2025;PLA a 2007;SARS c 2003",
+ "Rwanda":"MAR a 2024;PLA a 1994",
+ "Burundi":"",
+ "Ethiopia":"EBO d 1983;MAR a 2025",
+ "Somalia":"",
+ "Sudan":"CCHF a 2020",
+ "South Sudan":"CCHF a 2013;EBO a 2004",
+ "Malawi":"PLA a 2002",
+ "Zambia":"LUJ a 2008;PLA a 2015",
+ "Zimbabwe":"CCHF d 1980;EBO d 1980;MAR d 1980;PLA a 2012",
+ "Mozambique":"CCHF d 2016;PLA a 1997",
+ "Madagascar":"CCHF d 2008;EBO d 1989;PLA a 2026",
+ "South Africa":"AND c 2026;CCHF a 2019;EBO b 1996;LAS c 2002;LUJ b 2008;MAR b 1975;PLA a 1982;SARS c 2003",
+ "Botswana":"PLA a 1990",
+ "Namibia":"CCHF a 2025;PLA a 1999",
+ "Egypt":"H5N1 a 2017;CCHF a 2012;MERS c 2014",
+ "Morocco":"PLA a 1977;MERS d 2018",
+ "Tunisia":"CCHF d 2016;MERS b 2013",
+ "Algeria":"MERS c 2014;PLA a 2008",
+ "Libya":"PLA a 2009",
+ "Djibouti":"H5N1 a 2023",
+ "Saudi Arabia":"CCHF a 1990;MERS a 2025 isolated cases 2026;PLA a 1994",
+ "United Arab Emirates":"CCHF a 2010;MERS a 2023",
+ "Qatar":"MERS a 2026",
+ "Oman":"CCHF a 2017;MERS a 2023",
+ "Kuwait":"CCHF d 1982;MERS a 2015;SARS c 2003",
+ "Bahrain":"MERS c 2016;SARS c 2003",
+ "Yemen":"MERS a 2014;PLA a 2020",
+ "Iran":"CCHF a 2026;MERS b 2015",
+ "Iraq":"H5N1 a 2006;CCHF a 2026",
+ "Jordan":"MERS a 2023;PLA a 1997",
+ "Lebanon":"MERS c 2017",
+ "Israel":"LAS c 1988",
+ "Turkey":"H5N1 a 2006;CCHF a 2026;MERS c 2014",
+ "Afghanistan":"CCHF a 2026;PLA a 2007",
+ "Pakistan":"H5N1 a 2007;CCHF a 2026;SFTS d 2020",
+ "India":"H5N1 a 2026;CCHF a 2026;NIP a 2026;PLA a 2002;SARS c 2003",
+ "Bangladesh":"H5N1 a 2026;NIP a 2026",
+ "Nepal":"H5N1 a 2019",
+ "Sri Lanka":"",
+ "China":"H5N1 a 2025;H7N9 a 2019;H5N6 a 2026;CCHF a 2023;LAS c 2024;MERS c 2015;PLA a 2024;SARS a 2004;SFTS a 2026",
+ "Hong Kong":"H5N1 a 1997;H7N9 c 2019;SARS a 2003",
+ "Macau":"H7N9 c 2017;SARS c 2003",
+ "Taiwan":"H7N9 c 2019;H7N7 a 2026;SARS a 2003;SFTS a 2026",
+ "Japan":"SFTS a 2026;LAS c 1988",
+ "South Korea":"MERS a 2018;SARS c 2003;SFTS a 2026",
+ "Mongolia":"CCHF d 2018;PLA a 2025;SARS b 2003",
+ "Thailand":"H5N1 a 2006;MERS c 2016;SARS c 2003;SFTS a 2026",
+ "Vietnam":"H5N1 a 2025;PLA a 2002;SARS a 2003;SFTS a 2017",
+ "Cambodia":"H5N1 a 2026",
+ "Laos":"H5N1 a 2020;H5N6 a 2021;PLA a 1996",
+ "Myanmar":"H5N1 a 2007;CCHF d 2018;PLA a 2010;SFTS e 2019",
+ "Malaysia":"H7N9 c 2014;MERS c 2018;NIP a 1999;SARS c 2003",
+ "Singapore":"NIP a 1999;SARS a 2003",
+ "Indonesia":"H5N1 a 2017;PLA a 2007;SARS c 2003",
+ "Philippines":"NIP a 2014;MERS c 2015;SARS b 2003",
+ "Papua New Guinea":"",
+ "Australia":"H5N1 c 2024;SARS c 2003",
+ "Brazil":"PLA a 2005",
+ "Peru":"AND d 2012;PLA a 2018",
+ "Colombia":"",
+ "Ecuador":"H5N1 a 2023;PLA a 1998",
+ "Bolivia":"PLA a 2018;MAC a 2013;CHA a 2025",
+ "Venezuela":"",
+ "Guyana":"",
+ "Suriname":"",
+ "French Guiana":"",
+ "Argentina":"JUN a 2026;AND a 2019 isolated cases 2026",
+ "Chile":"AND a 2026;H5N1 a 2023",
+ "Paraguay":"",
+ "Mexico":"H5N1 e 2025",
+ "Guatemala":"",
+ "Costa Rica":"",
+ "Panama":"",
+ "Nicaragua":"",
+ "Honduras":"",
+ "Cuba":"",
+ "Jamaica":"",
+ "Dominican Republic":"",
+ "Haiti":"",
+ "Puerto Rico":"SARS e 2003",
+ "United States":"H5N1 a 2026;PLA a 2026;EBO b 2014;LAS c 2024;MAR c 2008;MERS b 2014;SARS b 2003",
+ "Canada":"H5N1 e 2024;H7N9 c 2015;SARS a 2003",
+ "Spain":"AND c 2026;H5N1 a 2022;CCHF a 2026;EBO c 2014;MERS c 2013;SARS c 2003",
+ "Portugal":"CCHF a 2024",
+ "France":"AND c 2026;EBO c 2026;LAS c 2024;MERS b 2013;SARS c 2003",
+ "Italy":"H7N7 a 2013;EBO c 2015;MERS c 2003;SARS c 2013",
+ "Greece":"CCHF a 2025;MERS c 2014",
+ "Bulgaria":"CCHF a 2020",
+ "Romania":"SARS c 2003",
+ "Albania":"CCHF a 2026",
+ "Kosovo":"CCHF a 2016",
+ "North Macedonia":"CCHF a 2024",
+ "Serbia":"CCHF c 1999",
+ "Hungary":"CCHF d 2017",
+ "Germany":"CCHF c 2009;LAS b 2016;MERS c 2015;SARS c 2003",
+ "Austria":"CCHF c 2026;MERS c 2016",
+ "Switzerland":"AND c 2026;SARS c 2003",
+ "Netherlands":"H7N7 a 2003;LAS c 2019;MAR c 2008;MERS c 2014",
+ "Belgium":"JUN c 2020",
+ "Sweden":"LAS c 2016;SARS c 2003",
+ "Finland":"SARS c 2003",
+ "Ireland":"SARS c 2003",
+ "United Kingdom":"H5N1 a 2025;H7N7 a 1996;CCHF c 2014;EBO c 2015;LAS b 2022;MERS c 2018;SARS c 2003",
+ "Ukraine":"CCHF d 2020",
+ "Russia":"CCHF a 2026;EBO c 2004;MAR c 1990;PLA a 2016",
+ "Georgia":"CCHF a 2023",
+ "Armenia":"CCHF a 1974",
+ "Azerbaijan":"H5N1 a 2006",
+ "Kazakhstan":"CCHF a 2026;PLA a 2003",
+ "Kyrgyzstan":"CCHF a 2021;PLA a 2013",
+ "Tajikistan":"CCHF a 2009",
+ "Uzbekistan":"CCHF a 2017",
+ "Turkmenistan":"PLA a 2004",
+ "Seychelles":"PLA b 2017",
+ "Mauritius":""};
+/*HCID-END*/
+const EV = {a:"Community or zoonotic transmission",b:"Limited local transmission (linked to an import)",c:"Imported cases only",d:"Human serology only",e:"Unknown or limited information"};
+const HC = {EBO:["Ebola disease","Contact",2,21],MAR:["Marburg virus disease","Contact",2,21],LAS:["Lassa fever","Contact",2,21],CCHF:["Crimean-Congo haemorrhagic fever","Contact",1,13],
+ LUJ:["Lujo virus disease","Contact",7,13],JUN:["Argentine HF (Junin virus)","Contact",6,21],MAC:["Bolivian HF (Machupo virus)","Contact",6,21],CHA:["Chapare virus infection","Contact",6,21],SFTS:["SFTS","Contact",5,14],
+ AND:["Andes hantavirus","Airborne",7,42],H5N1:["Avian influenza A(H5N1)","Airborne",2,17],H5N6:["Avian influenza A(H5N6)","Airborne",2,17],H7N7:["Avian influenza A(H7N7)","Airborne",2,17],H7N9:["Avian influenza A(H7N9)","Airborne",2,17],
+ MERS:["MERS-CoV","Airborne",2,14],NIP:["Nipah virus infection","Airborne",4,45],PLA:["Plague (pneumonic form is the HCID)","Airborne",1,7],SARS:["SARS","Airborne",2,10]};
+const EN = {
+ MAL:["Malaria","Anopheles bites, dusk to dawn",7,365,"98% of P. falciparum presents within 3 months; P. vivax and ovale can present months later"],
+ DEN:["Dengue","Aedes bites, daytime, urban",3,14,""],CHIK:["Chikungunya","Aedes bites, daytime",1,12,""],ZIKA:["Zika","Aedes bites; sexual transmission",3,14,"Pregnancy implications"],
+ YF:["Yellow fever","Aedes and forest mosquitoes; unvaccinated",3,6,"Vaccine-preventable"],ORO:["Oropouche","Midges and mosquitoes",3,10,"Pregnancy implications"],
+ ENT:["Enteric fever (typhoid, paratyphoid)","Food and water",6,30,"Drug resistance common in South Asia"],HEP:["Hepatitis A and E","Food and water",15,64,""],AMO:["Amoebic liver abscess","Food and water",14,180,"Can present months later"],
+ RAB:["Rabies","Mammal bites, scratches, licks to broken skin; bats",9,365,"Typically 2 to 3 months; can be 1 week to 1 year (WHO)"],
+ SCH:["Schistosomiasis (acute)","Freshwater contact: lakes, rivers",28,56,"Katayama syndrome 4 to 8 weeks after exposure"],LEP:["Leptospirosis","Freshwater, floods, rats, rafting",2,30,""],
+ RICK:["Rickettsial infections","Ticks, mites, fleas; game parks, rural travel",5,21,"Tick-bite fever, spotted fevers, scrub and murine typhus"],JE:["Japanese encephalitis","Culex bites, rural, rice and pigs",5,15,"Vaccine-preventable"],
+ MEL:["Melioidosis","Soil and water, monsoon; diabetes a risk",1,21,"Can be latent for years"],TB:["Tuberculosis","Prolonged stay, healthcare work, visiting friends and relatives",42,730,""],
+ BRU:["Brucellosis","Unpasteurised dairy, livestock",7,60,""],TBE:["Tick-borne encephalitis","Ixodes ticks, forests, raw milk",4,28,""],LYME:["Lyme disease","Ixodes ticks",3,30,""],WNV:["West Nile virus","Culex bites, summer",2,14,""],
+ HAT:["African trypanosomiasis","Tsetse fly bites",7,21,"East African (rhodesiense) form 1 to 3 weeks"],CHAG:["Chagas disease","Triatomine bugs, rural housing; food",5,14,"Acute illness uncommon in travellers"],
+ VL:["Visceral leishmaniasis","Sandfly bites",60,180,""],CL:["Cutaneous leishmaniasis","Sandfly bites",14,180,"Skin lesion weeks to months later"],
+ MPOX:["Mpox","Close and sexual contact; animals",5,21,"Clade I in Central and East Africa is no longer an HCID in the UK"],MEN:["Meningococcal disease","Close contact; meningitis belt dry season, Hajj",2,10,""],
+ FUN:["Endemic mycoses","Dust, caves, soil",7,21,"Coccidioidomycosis, histoplasmosis"]};
+const H = (s)=>s.split(";").map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(\w+)\s+([a-e])(?:\s+(\d{4}))?(.*)$/);return m?[m[1],m[2],m[3]||"",m[4].trim()]:null}).filter(Boolean);
+const C = {};
+const add=(n,r,m,e,h,note,slug)=>{const hs=Object.prototype.hasOwnProperty.call(HCID,n)?HCID[n]:h;C[n]={r,m,e:e?e.split(" "):[],h:hs?H(hs):[],note:note||"",slug}};
+// Africa
+const SSA="ENT HEP RAB SCH TB";
+add("Nigeria","West Africa","High risk, P. falciparum, throughout the year and country.","MAL DEN CHIK YF "+SSA+" LEP RICK MEN MPOX AMO","H5N1 a 2007;CCHF a 2014;EBO b 2014 imported case 2026;LAS a 2026;MERS d 2019","Lassa fever is endemic, with a dry-season peak (roughly December to April). Rodent exposure and basic rural housing are the classic risks.");
+add("Ghana","West Africa","High risk, P. falciparum, throughout.","MAL DEN YF "+SSA+" LEP RICK MEN AMO","CCHF d 2011;LAS a 2023;MAR a 2022");
+add("Sierra Leone","West Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" LEP","EBO a 2014;LAS a 2026","Lassa fever endemic, especially in the east (Kenema).");
+add("Liberia","West Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" LEP","CCHF d 2023;EBO a 2014;LAS a 2026;MAR d 2023");
+add("Guinea","West Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" LEP MEN","CCHF d 2021;EBO a 2021;MAR a 2021;LAS a 2025 isolated cases 2026");
+add("Côte d'Ivoire","West Africa","High risk, P. falciparum, throughout.","MAL DEN YF "+SSA+" HAT","CCHF a 2022;EBO a 1994;LAS d 2008",null,"cote-divoire");
+add("Senegal","West Africa","Risk throughout, P. falciparum; higher in the south and east, lower around Dakar and the north.","MAL DEN CHIK YF "+SSA+" RICK MEN","CCHF a 2026;EBO c 2014;LAS e");
+add("Gambia","West Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" MEN","",null,"the-gambia");
+add("Mali","West Africa","High risk, P. falciparum, throughout.","MAL DEN YF "+SSA+" MEN","CCHF a 2020;EBO b 2014;LAS a 2019");
+add("Burkina Faso","West Africa","High risk, P. falciparum, throughout.","MAL DEN YF "+SSA+" MEN","CCHF a 1983;LAS a 2017");
+add("Niger","West Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" MEN","");
+add("Benin","West Africa","High risk, P. falciparum, throughout.","MAL DEN YF "+SSA+" MEN","EBO d 1983;CCHF d 1983;LAS a 2023");
+add("Togo","West Africa","High risk, P. falciparum, throughout.","MAL DEN YF "+SSA+" MEN","LAS a 2022");
+add("Mauritania","West Africa","Risk present, mainly in the south; check TravelHealthPro for regional detail.","MAL YF "+SSA+" MEN RICK","CCHF a 2026");
+add("Cameroon","Central Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" HAT MPOX MEN","CCHF a 2008;EBO d 2023;LAS d 2021;MAR d 2023");
+add("Congo (Democratic Republic)","Central Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" HAT MPOX MEN","CCHF a 2008;EBO a 2026;MAR a 1998;PLA a 2024","Bubonic plague is endemic in Ituri. Clade I mpox is endemic.","democratic-republic-of-the-congo");
+add("Congo","Central Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" HAT MPOX","CCHF d 1976;EBO a 2003",null,"republic-of-the-congo");
+add("Gabon","Central Africa","High risk, P. falciparum, throughout.","MAL DEN CHIK YF "+SSA+" HAT","EBO a 2001");
+add("Central African Republic","Central Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" HAT MPOX MEN","CCHF d 2012;EBO d 1995;LAS d 1993");
+add("Equatorial Guinea","Central Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" HAT","CCHF d 1985;EBO d 1987;MAR a 2023");
+add("Chad","Central Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" HAT MEN","EBO d 1987");
+add("Angola","Southern Africa","High risk, P. falciparum, throughout.","MAL DEN CHIK YF "+SSA+" HAT MPOX","MAR a 2004;PLA a 1981");
+add("Uganda","East Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" HAT RICK MPOX MEN","CCHF a 2026;EBO a 2025 limited local transmission 2026;LAS d 1984;MAR a 2017 isolated cases 2026;PLA b 2019","Marburg exposure classically linked to caves and mines with fruit bats.");
+add("Kenya","East Africa","High risk, P. falciparum, below 2,500 m including the coast and Lake Victoria basin; low in Nairobi city.","MAL DEN CHIK YF "+SSA+" LEP RICK VL BRU","CCHF a 2020;EBO b 2026;MAR a 1987;MERS a 2019;PLA a 1990");
+add("Tanzania","East Africa","High risk, P. falciparum, below 1,800 m including Zanzibar.","MAL DEN CHIK "+SSA+" RICK HAT BRU","CCHF a 1986;MAR a 2025;PLA a 2007;SARS c 2003","East African trypanosomiasis is a risk in some game parks.");
+add("Rwanda","East Africa","Risk throughout below about 2,000 m, P. falciparum.","MAL "+SSA+" RICK","MAR a 2024;PLA a 1994");
+add("Burundi","East Africa","High risk, P. falciparum, throughout.","MAL "+SSA+" MPOX","");
+add("Ethiopia","East Africa","Risk below 2,500 m, mixed P. falciparum and P. vivax; none in Addis Ababa.","MAL YF "+SSA+" VL CL BRU MEN RICK","EBO d 1983;MAR a 2025");
+add("Somalia","East Africa","High risk, P. falciparum, throughout.","MAL DEN CHIK "+SSA+" VL MEN","");
+add("Sudan","East Africa","High risk, P. falciparum, throughout.","MAL DEN CHIK YF "+SSA+" VL MEN BRU","CCHF a 2020");
+add("South Sudan","East Africa","High risk, P. falciparum, throughout.","MAL YF "+SSA+" VL HAT MEN","CCHF a 2013;EBO a 2004");
+add("Malawi","Southern Africa","High risk, P. falciparum, throughout.","MAL "+SSA+" HAT RICK","PLA a 2002","Lake Malawi is a classic schistosomiasis exposure.");
+add("Zambia","Southern Africa","High risk, P. falciparum, throughout.","MAL "+SSA+" HAT RICK","LUJ a 2008;PLA a 2015");
+add("Zimbabwe","Southern Africa","Risk below 1,200 m, mainly the Zambezi valley (Victoria Falls, Kariba) and low-lying north and east, peaking in the rainy season; minimal in Harare and Bulawayo.","MAL "+SSA+" RICK HAT","CCHF d 1980;EBO d 1980;MAR d 1980;PLA a 2012");
+add("Mozambique","Southern Africa","High risk, P. falciparum, throughout.","MAL DEN CHIK "+SSA+" RICK","CCHF d 2016;PLA a 1997");
+add("Madagascar","Southern Africa","High risk, P. falciparum, especially coastal areas.","MAL DEN CHIK "+SSA+" MPOX","CCHF d 2008;EBO d 1989;PLA a 2026","Plague is seasonal, roughly August to April, mostly in the central highlands.");
+add("South Africa","Southern Africa","Low, seasonal risk of P. falciparum in the north-east (Kruger area, Limpopo, Mpumalanga lowveld, northern KwaZulu-Natal); none in Johannesburg, Cape Town or Durban.","MAL RAB SCH TB HEP RICK","AND c 2026;CCHF a 2019;EBO b 1996;LAS c 2002;LUJ b 2008;MAR b 1975;PLA a 1982;SARS c 2003","African tick-bite fever is very common after game park visits.");
+add("Botswana","Southern Africa","Seasonal risk in the north (Okavango, Chobe).","MAL RAB SCH TB RICK","PLA a 1990");
+add("Namibia","Southern Africa","Seasonal risk in the north (Kunene, Kavango, Zambezi region).","MAL RAB SCH TB RICK","CCHF a 2025;PLA a 1999");
+add("Egypt","North Africa","No malaria risk.","RAB SCH ENT HEP BRU TB WNV","H5N1 a 2017;CCHF a 2012;MERS c 2014","Schistosomiasis in the Nile Delta and Valley.");
+add("Morocco","North Africa","No malaria risk.","RAB ENT HEP BRU CL VL RICK TB","PLA a 1977;MERS d 2018");
+add("Tunisia","North Africa","No malaria risk.","RAB HEP BRU CL VL RICK WNV","CCHF d 2016;MERS b 2013");
+add("Algeria","North Africa","No malaria risk.","RAB HEP BRU CL VL RICK","MERS c 2014;PLA a 2008");
+add("Libya","North Africa","No malaria risk.","RAB HEP BRU CL","PLA a 2009");
+add("Djibouti","East Africa","Risk throughout, P. falciparum and P. vivax.","MAL DEN "+SSA,"H5N1 a 2023");
+// Middle East
+add("Saudi Arabia","Middle East","Very limited risk in south-west border areas (Jazan, Asir); none in Jeddah, Mecca, Medina or Riyadh.","DEN RAB BRU CL ENT HEP MEN RICK","CCHF a 1990;MERS a 2025 isolated cases 2026;PLA a 1994","MERS exposures: dromedary camels, raw camel milk, healthcare settings. Meningococcal ACWY vaccination is required for Hajj and Umrah.");
+add("United Arab Emirates","Middle East","No malaria risk.","BRU HEP","CCHF a 2010;MERS a 2023","MERS exposures: camels, raw camel milk.");
+add("Qatar","Middle East","No malaria risk.","BRU","MERS a 2022","MERS exposures: camels, raw camel milk.");
+add("Oman","Middle East","No sustained malaria transmission.","DEN BRU CL RAB HEP","CCHF a 2017;MERS a 2023");
+add("Kuwait","Middle East","No malaria risk.","BRU","CCHF d 1982;MERS a 2015;SARS c 2003");
+add("Bahrain","Middle East","No malaria risk.","BRU","MERS c 2016;SARS c 2003");
+add("Yemen","Middle East","Risk below 2,000 m, mainly P. falciparum.","MAL DEN CHIK ENT RAB SCH TB HEP CL VL BRU","MERS a 2014;PLA a 2020");
+add("Iran","Middle East","Low risk, mainly P. vivax, in rural south-east.","MAL RAB ENT HEP BRU CL VL TB RICK","CCHF a 2026;MERS b 2015");
+add("Iraq","Middle East","No to very low risk.","RAB ENT HEP BRU CL VL TB","H5N1 a 2006;CCHF a 2026");
+add("Jordan","Middle East","No malaria risk.","BRU CL HEP RAB","MERS a 2023;PLA a 1997");
+add("Lebanon","Middle East","No malaria risk.","BRU CL RAB HEP","MERS c 2017");
+add("Israel","Middle East","No malaria risk.","WNV RICK CL BRU","LAS c 1988");
+add("Turkey","Middle East","No malaria risk.","RAB BRU CL VL WNV RICK HEP TB","H5N1 a 2006;CCHF a 2026;MERS c 2014","CCHF mainly in north-east Anatolia, spring to autumn; tick bites and livestock.","turkey");
+// Asia
+add("Afghanistan","South Asia","Risk below 2,000 m, mainly P. vivax, April to December.","MAL RAB ENT HEP BRU CL VL TB","CCHF a 2026;PLA a 2007","CCHF peaks around Eid al-Adha livestock slaughter.");
+add("Pakistan","South Asia","Risk below 2,000 m, mainly P. vivax with some P. falciparum.","MAL DEN CHIK ENT RAB HEP BRU CL TB","H5N1 a 2007;CCHF a 2026;SFTS d 2020","Extensively drug-resistant (XDR) typhoid has been reported, notably from Sindh.");
+add("India","South Asia","Variable risk, mixed P. vivax and P. falciparum; higher in eastern and north-eastern states and forested areas; low in most major cities.","MAL DEN CHIK ZIKA ENT RAB JE MEL LEP RICK TB HEP VL AMO BRU","H5N1 a 2026;CCHF a 2026;NIP a 2026;PLA a 2002;SARS c 2003","Nipah reported from Kerala and West Bengal. Scrub typhus is common.");
+add("Bangladesh","South Asia","Risk mainly in the Chittagong Hill Tracts and border districts; low in Dhaka.","MAL DEN CHIK ENT RAB JE MEL LEP RICK TB HEP VL AMO","H5N1 a 2026;NIP a 2026","Nipah is linked to raw date palm sap, mainly December to April.");
+add("Nepal","South Asia","Low risk, mainly in the southern Terai; none in Kathmandu or trekking areas.","MAL DEN ENT RAB JE RICK TB HEP VL LEP","H5N1 a 2019");
+add("Sri Lanka","South Asia","No malaria (certified malaria-free by WHO in 2016).","DEN CHIK ENT RAB JE LEP RICK MEL TB HEP","");
+add("China","East Asia","No indigenous malaria (certified malaria-free by WHO in 2021).","DEN ENT RAB JE SCH MEL RICK TBE TB HEP BRU","H5N1 a 2025;H7N9 a 2019;H5N6 a 2026;CCHF a 2023;LAS c 2024;MERS c 2015;PLA a 2024;SARS a 2004;SFTS a 2026","Avian influenza exposures: live poultry markets, backyard poultry. SFTS: tick bites.");
+add("Hong Kong","East Asia","No malaria risk.","DEN","H5N1 a 1997;H7N9 c 2019;SARS a 2003");
+add("Macau","East Asia","No malaria risk.","DEN","H7N9 c 2017;SARS c 2003");
+add("Taiwan","East Asia","No malaria risk.","DEN JE RICK","H7N9 c 2019;H7N7 a 2026;SARS a 2003;SFTS a 2026");
+add("Japan","East Asia","No malaria risk.","JE RICK TBE","SFTS a 2026;LAS c 1988","SFTS is reported mainly from western Japan; ticks, and contact with sick cats and dogs.");
+add("South Korea","East Asia","Low risk of P. vivax near the demilitarised zone in summer.","MAL JE RICK LEP","MERS a 2018;SARS c 2003;SFTS a 2026");
+add("Mongolia","East Asia","No malaria risk.","RAB BRU TBE","CCHF d 2018;PLA a 2025;SARS b 2003","Plague linked to marmot hunting and eating.");
+add("Thailand","South-East Asia","Low risk, mainly forested border areas; none in Bangkok, Phuket, Koh Samui or Chiang Mai city.","MAL DEN CHIK ZIKA ENT RAB JE MEL LEP RICK TB HEP","H5N1 a 2006;MERS c 2016;SARS c 2003;SFTS a 2026","Melioidosis is common in the north-east, especially in the rainy season.");
+add("Vietnam","South-East Asia","Low risk in rural forested areas, mainly central highlands; none in cities or the Red River and Mekong deltas.","MAL DEN CHIK ZIKA ENT RAB JE MEL LEP RICK TB HEP","H5N1 a 2025;PLA a 2002;SARS a 2003;SFTS a 2017");
+add("Cambodia","South-East Asia","Risk in forested rural areas, especially near borders, with drug-resistant P. falciparum; none in Phnom Penh or Siem Reap town.","MAL DEN CHIK ZIKA ENT RAB JE MEL SCH LEP RICK TB HEP","H5N1 a 2026","Schistosomiasis (S. mekongi) along the Mekong in the north-east.");
+add("Laos","South-East Asia","Risk in rural and forested areas, mainly the south; none in Vientiane.","MAL DEN CHIK ENT RAB JE MEL SCH LEP RICK TB HEP","H5N1 a 2020;H5N6 a 2021;PLA a 1996");
+add("Myanmar","South-East Asia","Risk in rural, forested and border areas, with drug-resistant P. falciparum.","MAL DEN CHIK ENT RAB JE MEL LEP RICK TB HEP","H5N1 a 2007;CCHF d 2018;PLA a 2010;SFTS e 2019",null,"myanmar-burma");
+add("Malaysia","South-East Asia","Risk mainly in forested inland Sabah and Sarawak, including zoonotic P. knowlesi; low in Peninsular Malaysia; none in Kuala Lumpur or Penang.","MAL DEN CHIK ZIKA ENT RAB JE MEL LEP RICK TB HEP","H7N9 c 2014;MERS c 2018;NIP a 1999;SARS c 2003");
+add("Singapore","South-East Asia","No malaria risk.","DEN CHIK ZIKA MEL LEP","NIP a 1999;SARS a 2003");
+add("Indonesia","South-East Asia","High risk in Papua; risk in rural parts of other islands; none in Jakarta, the main Bali resorts or most cities.","MAL DEN CHIK ZIKA ENT RAB JE MEL LEP RICK TB HEP","H5N1 a 2017;PLA a 2007;SARS c 2003","Rabies occurs in Bali.");
+add("Philippines","South-East Asia","Low risk in rural Palawan and parts of Mindanao; none in Manila or most tourist areas.","MAL DEN CHIK ZIKA ENT RAB JE MEL LEP SCH TB HEP","NIP a 2014;MERS c 2015;SARS b 2003","Leptospirosis peaks in the typhoon and flood season.");
+add("Papua New Guinea","Oceania","High risk throughout below 1,800 m, P. falciparum and P. vivax.","MAL DEN CHIK ZIKA ENT JE MEL LEP RICK TB HEP","");
+add("Australia","Oceania","No malaria risk.","DEN MEL RICK LEP","H5N1 c 2024;SARS c 2003","Dengue in far north Queensland; melioidosis in the tropical north. Australian bat lyssavirus is a rabies-like risk from bats.");
+// Americas
+add("Brazil","South America","Risk in the Amazon basin, mostly P. vivax; minimal or none in Rio de Janeiro, São Paulo, Iguaçu and the coast.","MAL DEN CHIK ZIKA YF ORO RAB SCH LEP RICK TB HEP VL CL CHAG FUN","PLA a 2005","Yellow fever risk covers large areas; check current vaccination maps.");
+add("Peru","South America","Risk in the Amazon (for example Loreto), mainly P. vivax; none in Lima, Cusco, Machu Picchu or Lake Titicaca.","MAL DEN CHIK ZIKA YF ORO RAB LEP CL CHAG TB HEP","AND d 2012;PLA a 2018");
+add("Colombia","South America","Risk in rural areas below 1,700 m, especially the Pacific coast and Amazon; none in Bogotá, Medellín or Cartagena.","MAL DEN CHIK ZIKA YF ORO RAB LEP CL CHAG TB HEP","");
+add("Ecuador","South America","Low risk in the rural Amazon and northern coast below 1,500 m; none in Quito, Guayaquil or the Galápagos.","MAL DEN CHIK ZIKA YF RAB LEP CL CHAG TB HEP","H5N1 a 2023;PLA a 1998");
+add("Bolivia","South America","Low risk, mainly P. vivax, in the Amazon lowlands; none in La Paz or the highlands.","MAL DEN CHIK ZIKA YF RAB CL CHAG TB HEP","PLA a 2018;MAC a 2013;CHA a 2025","Machupo and Chapare are rodent-borne, mainly in the lowlands (Beni and La Paz departments).");
+add("Venezuela","South America","Risk in rural areas, high in Bolívar and Amazonas states.","MAL DEN CHIK ZIKA YF RAB SCH LEP CL VL CHAG TB HEP","");
+add("Guyana","South America","Risk in the interior; low on the coast.","MAL DEN CHIK ZIKA YF LEP CL CHAG","");
+add("Suriname","South America","Low risk in the interior.","MAL DEN CHIK ZIKA YF SCH LEP CL","");
+add("French Guiana","South America","Risk in the interior.","MAL DEN CHIK ZIKA YF LEP CL","","Yellow fever vaccination is required for entry.");
+add("Argentina","South America","No malaria (certified malaria-free by WHO in 2019).","DEN CHIK YF CHAG LEP HEP","JUN a 2026;AND a 2019 isolated cases 2026","Junin virus: agricultural areas of the pampas, harvest season. Andes hantavirus: rodent excreta, mainly in the south.");
+add("Chile","South America","No malaria risk.","HEP","AND a 2026;H5N1 a 2023","Andes hantavirus: rodent excreta in rural cabins and outbuildings, south and central regions.");
+add("Paraguay","South America","No malaria (certified malaria-free by WHO in 2018).","DEN CHIK YF CHAG LEP","");
+add("Mexico","Central America","Very low risk, mainly P. vivax, in parts of Chiapas and a few rural areas; none in the main resorts.","MAL DEN CHIK ZIKA ENT RAB RICK CHAG CL FUN LEP TB HEP BRU","H5N1 e 2025","Rocky Mountain spotted fever in northern states.");
+add("Guatemala","Central America","Low risk in rural lowlands.","MAL DEN CHIK ZIKA RAB LEP CL CHAG FUN HEP","");
+add("Costa Rica","Central America","Very low risk, mainly Limón and border areas.","MAL DEN CHIK ZIKA LEP CL HEP","");
+add("Panama","Central America","Risk in eastern provinces (Darién, Guna Yala) and some western areas.","MAL DEN CHIK ZIKA YF LEP CL CHAG","");
+add("Nicaragua","Central America","Low risk, mainly the north Caribbean coast.","MAL DEN CHIK ZIKA LEP CL CHAG","");
+add("Honduras","Central America","Risk in some rural areas, especially the Caribbean coast.","MAL DEN CHIK ZIKA LEP CL CHAG","");
+add("Cuba","Caribbean","No malaria risk.","DEN CHIK ZIKA ORO LEP HEP","");
+add("Jamaica","Caribbean","No malaria risk.","DEN CHIK ZIKA LEP","");
+add("Dominican Republic","Caribbean","Low risk, P. falciparum, mainly western border provinces.","MAL DEN CHIK ZIKA LEP HEP RAB","");
+add("Haiti","Caribbean","Risk throughout, P. falciparum.","MAL DEN CHIK ZIKA ENT RAB LEP TB HEP","");
+add("Puerto Rico","Caribbean","No malaria risk.","DEN CHIK ZIKA LEP","SARS e 2003");
+add("United States","North America","No malaria risk.","WNV RICK LYME FUN","H5N1 a 2026;PLA a 2026;EBO b 2014;LAS c 2024;MAR c 2008;MERS b 2014;SARS b 2003","H5N1 human cases linked to dairy cattle and poultry. Plague in rural south-west (rodents, fleas).","united-states-of-america");
+add("Canada","North America","No malaria risk.","LYME WNV","H5N1 e 2024;H7N9 c 2015;SARS a 2003");
+// Europe and Central Asia
+add("Spain","Europe","No malaria risk.","LEP RICK VL CL WNV","AND c 2026;H5N1 a 2022;CCHF a 2026;EBO c 2014;MERS c 2013;SARS c 2003","CCHF is sporadic, mainly in the west (Extremadura, Castilla y León), spring and summer; Hyalomma ticks.");
+add("Portugal","Europe","No malaria risk.","RICK VL WNV","CCHF a 2024");
+add("France","Europe","No malaria risk.","LYME TBE RICK VL LEP","AND c 2026;EBO c 2026;LAS c 2024;MERS b 2013;SARS c 2003","Local dengue and chikungunya transmission has occurred in summer in the south (Aedes albopictus).");
+add("Italy","Europe","No malaria risk.","WNV LYME TBE RICK VL LEP","H7N7 a 2013;EBO c 2015;MERS c 2003;SARS c 2013","Local dengue and chikungunya clusters have occurred in summer.");
+add("Greece","Europe","No malaria risk.","WNV VL RICK BRU LEP","CCHF a 2025;MERS c 2014");
+add("Bulgaria","Europe","No malaria risk.","WNV BRU RICK LYME","CCHF a 2020");
+add("Romania","Europe","No malaria risk.","WNV LYME TBE TB","SARS c 2003");
+add("Albania","Europe","No malaria risk.","BRU VL LEP RICK","CCHF a 2026");
+add("Kosovo","Europe","No malaria risk.","BRU","CCHF a 2016");
+add("North Macedonia","Europe","No malaria risk.","BRU","CCHF a 2024");
+add("Serbia","Europe","No malaria risk.","WNV LYME","CCHF c 1999");
+add("Hungary","Europe","No malaria risk.","WNV LYME TBE","CCHF d 2017");
+add("Germany","Europe","No malaria risk.","LYME TBE","CCHF c 2009;LAS b 2016;MERS c 2015;SARS c 2003","Tick-borne encephalitis mainly in the south (Bavaria, Baden-Württemberg).");
+add("Austria","Europe","No malaria risk.","LYME TBE","CCHF c 2026;MERS c 2016");
+add("Switzerland","Europe","No malaria risk.","LYME TBE","AND c 2026;SARS c 2003");
+add("Netherlands","Europe","No malaria risk.","LYME","H7N7 a 2003;LAS c 2019;MAR c 2008;MERS c 2014");
+add("Belgium","Europe","No malaria risk.","LYME","JUN c 2020");
+add("Sweden","Europe","No malaria risk.","LYME TBE","LAS c 2016;SARS c 2003");
+add("Finland","Europe","No malaria risk.","LYME TBE","SARS c 2003");
+add("Ireland","Europe","No malaria risk.","LYME","SARS c 2003");
+add("United Kingdom","Europe","No malaria risk.","LYME","H5N1 a 2025;H7N7 a 1996;CCHF c 2014;EBO c 2015;LAS b 2022;MERS c 2018;SARS c 2003");
+add("Ukraine","Europe","No malaria risk.","LYME TBE WNV TB","CCHF d 2020");
+add("Russia","Europe","No malaria risk.","TBE LYME RICK BRU TB","CCHF a 2026;EBO c 2004;MAR c 1990;PLA a 2016","CCHF in southern regions. UKHSA listing for Russia may be incomplete in this summary.");
+add("Georgia","Central Asia","No malaria risk.","BRU RAB VL","CCHF a 2023");
+add("Armenia","Central Asia","No malaria risk.","BRU RAB","CCHF a 1974");
+add("Azerbaijan","Central Asia","No malaria risk.","BRU RAB","H5N1 a 2006");
+add("Kazakhstan","Central Asia","No malaria risk.","BRU RAB TBE","CCHF a 2026;PLA a 2003");
+add("Kyrgyzstan","Central Asia","No malaria risk.","BRU RAB","CCHF a 2021;PLA a 2013");
+add("Tajikistan","Central Asia","No sustained malaria transmission.","BRU RAB","CCHF a 2009");
+add("Uzbekistan","Central Asia","No malaria risk.","BRU RAB","CCHF a 2017");
+add("Turkmenistan","Central Asia","No malaria risk.","BRU RAB","PLA a 2004");
+add("Seychelles","East Africa","No malaria risk.","DEN CHIK LEP","PLA b 2017");
+add("Mauritius","East Africa","No malaria risk.","DEN CHIK","");
+
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const D=s=>new Date(s+"T00:00:00Z"), DAY=864e5, fmt=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const addDays=(d,n)=>new Date(d.getTime()+n*DAY);
+const TODAY=new Date(new Date().toISOString().slice(0,10)+"T00:00:00Z");
+const names=Object.keys(C).sort((a,b)=>a.localeCompare(b));
+const slug=n=>C[n].slug||n.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[()']/g,"").replace(/\s+/g,"-");
+const statusTag={active:'<span class="tag active">Ongoing</span>',countdown:'<span class="tag countdown">No new cases, countdown</span>',ended:'<span class="tag">Ended</span>'};
+const srcHTML=s=>s.map(x=>`<a href="${esc(x.u)}">${esc(x.t)}</a>`).join(" · ");
+
+// Front page
+$("#dateline").textContent="Full update "+fmt(D(SNAPSHOT.asOf))+((typeof WATCH!=="undefined"&&WATCH.at&&WATCH.at>SNAPSHOT.asOf)?" · HCID and PHEIC watch "+fmt(D(WATCH.at)):"");
+try{if(WATCH.at&&WATCH.at>SNAPSHOT.asOf&&WATCH.changes&&WATCH.changes.length){const wl=document.createElement("p");wl.className="vline ok";wl.innerHTML=`<b>Daily HCID and PHEIC watch since the last full update:</b><ul style="margin:4px 0 0">${WATCH.changes.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`;$("#ob-lead").after(wl)}}catch(e){}
+$("#foot-asof").textContent=fmt(D(SNAPSHOT.asOf));
+try{if(WEEKLY.items&&WEEKLY.items.length){$("#weekly").innerHTML=`<section class="weekly"><h2>This week</h2><span class="note">Week to ${fmt(D(WEEKLY.weekOf))}</span><ul>${WEEKLY.items.map(i=>`<li>${i.b?`<b>${esc(i.b)}</b> `:""}${esc(i.t)}${i.u?` <a href="${esc(i.u)}">Source</a>`:""}</li>`).join("")}</ul><p class="note">Weekly digest, compiled every Monday after the weekly update and source check. Educational summary only.</p></section>`}}catch(e){}
+$("#ob-lead").textContent="Compiled "+SNAPSHOT.compiled+". Figures are as reported by each source on its own date.";
+try{const v=VERIFY,ok=v&&v.forAsOf===SNAPSHOT.asOf&&v.checked>0;const vl=document.createElement("p");vl.className="vline "+(ok?"ok":"no");vl.innerHTML=ok?`<b>Independent source check</b> (${esc(v.at)}): ${v.confirmed} of ${v.checked} items confirmed against the pages they cite${v.corrected?`, ${v.corrected} corrected`:""}${v.removed?`, ${v.removed} removed`:""}${v.added?`, ${v.added} missing item${v.added>1?"s":""} added`:""}. This is an automated check, not a clinical or expert review.${v.notes&&v.notes.length?`<details><summary>What the check changed or could not confirm</summary><ul>${v.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></details>`:""}`:"<b>Not yet source-checked:</b> the latest full update has not been through the independent automated check yet.";vl.style.margin="20px 0 4px";$("#ob-notices").after(vl)}catch(e){}
+try{const R=(CHECKSTATS.runs||[]);const cs=$("#checkstats");if(!R.length){cs.innerHTML='<p class="note">No planted-error tests have run yet.</p>'}else{const P=R.reduce((a,r)=>a+r.planted,0),C=R.reduce((a,r)=>a+r.caught,0),F=R.reduce((a,r)=>a+(r.falseAlarms||0),0);cs.innerHTML=`<p class="vline ok" style="margin:0 0 10px"><b>Checker catch rate:</b> ${C} of ${P} planted errors found (${Math.round(100*C/P)}%) over ${R.length} test${R.length>1?"s":""}; ${F} false alarm${F===1?"":"s"}.</p><table><thead><tr><th>Test date</th><th>Planted</th><th>Caught</th><th>Missed</th></tr></thead><tbody>${R.slice(-8).reverse().map(r=>`<tr><td>${esc(fmt(D(r.date)))}</td><td>${r.planted}</td><td>${r.caught}</td><td>${esc((r.missed||[]).join("; ")||"None")}</td></tr>`).join("")}</tbody></table>`}}catch(e){}
+const whoSrc=e=>e.src.find(s=>/who\.int/.test(s.u))||e.src[0];
+const isPH=p=>/PHEIC|public health emergency of international concern/i.test(p);
+const pt=(e,p)=>esc(p)+(isPH(p)&&whoSrc(e)?` <a href="${esc(whoSrc(e).u)}">(${esc(whoSrc(e).t)})</a>`:"");
+const mapUrl=e=>{const u=e.map.u,f=(e.map.t||"").match(/Figure\s*\d+/i);return f&&!u.includes("#")?u+"#:~:text="+encodeURIComponent(f[0]):u};
+const mapBtn=e=>e.map?`<a class="mapbtn" href="${esc(mapUrl(e))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 2.2 6 2v11.6l-6-2V6.2Z" fill="currentColor"/></svg>Open the WHO outbreak page<span>Map: ${esc(e.map.t)}. Most browsers jump straight to it; otherwise scroll down.</span></a>`:"";
+const card=e=>`<article class="card${e.major?" major":""}${e.hcid?" hc":""}${e.hcid&&e.status==="active"&&(e.major||e.points.some(isPH))?" redbox":""}" data-s="${e.status}"><div class="tags">${e.endemic?'<span class="tag countdown">Endemic, ongoing season</span>':(statusTag[e.status]||"")}${e.hcid?'<span class="tag hcid">HCID</span>':""}${e.unverified?'<span class="tag unv" title="The automated source check could not confirm every detail of this item">Not fully confirmed</span>':""}</div><h3>${esc(e.title)}</h3><div class="fig-big">${esc(e.fig)}</div>${mapBtn(e)}<ul>${e.points.map(p=>`<li>${pt(e,p)}</li>`).join("")}</ul><div class="src">Sources: ${srcHTML(e.src)}</div></article>`;
+const isPHe=e=>e.status!=="ended"&&e.points.some(isPH);
+const isAct=e=>!isPHe(e)&&e.hcid&&e.status==="active"&&!e.sporadic;
+const isSpo=e=>!isPHe(e)&&e.hcid&&e.status!=="ended"&&!isAct(e);
+const GROUPS=[["WHO public health emergency of international concern","Shaded dark red on the map","#8e1b22",isPHe],
+ ["Active HCID outbreaks","Shaded red on the map","#e5484d",isAct],
+ ["Sporadic HCID cases and outbreaks in countdown","Not shaded on the map","#f4a6a9",isSpo],
+ ["Other outbreaks","Not shaded on the map","#f0a020",e=>!e.hcid&&e.status!=="ended"&&!isPHe(e)],
+ ["Recently ended","Kept for 30 days after the end date","#b9c3c6",e=>e.status==="ended"]];
+$("#ob-groups").innerHTML=GROUPS.map(([t,s,col,fn],gi)=>{const ev=SNAPSHOT.events.filter(fn).sort((a,b)=>(a.nomap?1:0)-(b.nomap?1:0));return ev.length?`<div class="sect" id="g${gi}"><h2><i class="sw" style="background:${col}"></i>${t} <span class="cnt">${ev.length}</span></h2><span>${s}</span></div><div class="grid">${ev.map(card).join("")}</div>`:""}).join("");
+const nURL=n=>n.u||(/^Canada/.test(n.lv)?"https://travel.gc.ca/travelling/health-safety/travel-health-notices":"https://wwwnc.cdc.gov/travel/notices");
+$("#ob-notices").innerHTML=SNAPSHOT.notices.map(n=>`<div><span class="lv">${esc(n.lv)}</span><span><a href="${esc(nURL(n))}">${esc(n.t)}</a>${n.u?"":' <span class="dt">(via notice list)</span>'}</span><span class="dt">${fmt(D(n.d))}</span></div>`).join("");
+const LIVE=[["UKHSA Outbreaks under monitoring","https://www.gov.uk/government/publications/outbreaks-under-monitoring-in-2026"],["WHO Disease Outbreak News","https://www.who.int/emergencies/disease-outbreak-news"],["CDC Travel Health Notices","https://wwwnc.cdc.gov/travel/notices"],["ECDC current threats","https://www.ecdc.europa.eu/en/current-threats"],["TravelHealthPro outbreaks","https://travelhealthpro.org.uk/outbreaks"],["ProMED","https://promedmail.org/"],["Africa CDC","https://africacdc.org/"],["UKHSA HCID country risk","https://www.gov.uk/guidance/high-consequence-infectious-disease-country-specific-risk"]];
+$("#live-links").innerHTML=LIVE.map(([t,u])=>`<a href="${u}">${t}</a>`).join("");
+$("#srclist").innerHTML=LIVE.map(([t,u])=>`<li><a href="${u}">${t}</a></li>`).join("")+`<li><a href="https://www.gov.uk/guidance/high-consequence-infectious-diseases-hcid">UKHSA HCID list</a> (clade I mpox derogated from the HCID list in 2025; Chapare virus added January 2026)</li><li><a href="https://www.gov.uk/government/publications/viral-haemorrhagic-fever-algorithm-and-guidance-on-management-of-patients">UKHSA VHF risk assessment algorithm and guidance</a></li><li><a href="https://www.gov.uk/guidance/imported-fever-service-ifs">UKHSA Imported Fever Service</a></li><li><a href="https://travelhealthpro.org.uk/countries">TravelHealthPro country information</a></li>`;
+$("#evtable").innerHTML=Object.entries(EV).map(([k,v])=>`<tr><td class="ev-${k}">(${k})</td><td>${v}</td></tr>`).join("");
+
+// Tabs with hash routing
+const views=["outbreaks","explore","about"];
+const show=v=>{if(!views.includes(v))v="outbreaks";views.forEach(x=>{$("#v-"+x).hidden=x!==v;$("#t-"+x).setAttribute("aria-selected",x===v)})};
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.v;show(b.dataset.v)}));
+addEventListener("hashchange",()=>show(location.hash.slice(1)));show(location.hash.slice(1));
+
+// Explorer
+const opts=names.map(n=>`<option>${esc(n)}</option>`).join("");
+let legN=0;
+const addLeg=(c="",f="",t="")=>{const i=legN++;const d=document.createElement("div");d.className="leg";d.innerHTML=`<div class="c"><label for="c${i}">Country</label><select id="c${i}" required><option value="">Choose a country</option>${opts}</select></div><div><label for="f${i}">From</label><input type="date" id="f${i}" required></div><div><label for="t${i}">To</label><input type="date" id="t${i}" required></div><button type="button" class="x" aria-label="Remove country">×</button>`;
+ d.querySelector("select").value=c;d.querySelector("#f"+i).value=f;d.querySelector("#t"+i).value=t;
+ d.querySelector(".x").onclick=()=>{if($("#legs").children.length>1)d.remove()};$("#legs").appendChild(d)};
+const iso=d=>d.toISOString().slice(0,10);
+addLeg("",iso(addDays(TODAY,-24)),iso(addDays(TODAY,-10)));
+$("#addleg").onclick=()=>addLeg();
+
+const overlaps=(e,f,t)=>{const s=D(e.start),en=e.end?D(e.end):TODAY;return s<=t&&en>=f};
+const noticeFor=(n,c)=>n.c.includes(c);
+
+
+const VHF=["EBO","MAR","LAS","CCHF","LUJ","JUN","MAC","CHA","SFTS"];
+const VHFQ={LAS:"Lived or worked in basic rural conditions in an area where human cases of Lassa fever occur",
+ EBO:"Visited caves or mines, or had contact with primates, antelopes or bats, or eaten their raw or undercooked meat, in a Marburg or Ebola endemic area",
+ MAR:"Visited caves or mines, or had contact with primates, antelopes or bats, or eaten their raw or undercooked meat, in a Marburg or Ebola endemic area",
+ CCHF:"Travelled in a CCHF endemic area and sustained a tick bite, crushed a tick by hand, or had close involvement with animal slaughter"};
+const ALG="https://assets.publishing.service.gov.uk/media/6aa2833e92e72b8ac437f0b8/viral-haemorrhagic-fevers-risk-assessment-algorithm-september-2026.pdf";
+function vhfBlock(L){
+ const c=C[L.c],yr=TODAY.getUTCFullYear();
+ const end=c.h.filter(x=>VHF.includes(x[0])&&x[1]==="a");
+ const other=c.h.filter(x=>VHF.includes(x[0])&&x[1]!=="a");
+ const evs=SNAPSHOT.events.filter(e=>e.hcid&&e.status!=="ended"&&e.countries[0]===L.c);
+ const air=c.h.filter(x=>x[1]==="a"&&["MERS","H5N1","H5N6","H7N7","H7N9","NIP","PLA","AND","SARS"].includes(x[0]));
+ const qs=[...new Set(end.map(x=>VHFQ[x[0]]).filter(Boolean))];
+ const rec=x=>+x[2]>=yr-1?`<span class="tag hcid">Recent transmission ${x[2]}</span>`:`<span class="tag">Last recorded ${x[2]}</span>`;
+ const inc=k=>REF[k]?`<span class="note">${/^H[57]/.test(k)?"Exposure window:":"Incubation"} ${esc(REF[k][0])} (<a href="${esc(REF[k][2])}">${esc(REF[k][1])}</a>)</span>`:"";
+ const evLine=e=>`<li><b>${esc(e.title)}</b>: ${esc(e.fig)}${e.status==="countdown"?" (countdown, no new cases)":""}${e.sporadic?" (sporadic)":""}. ${overlaps(e,D(L.f),D(L.t))?"<b>Overlaps these travel dates.</b> ":""}${srcHTML(e.src)}</li>`;
+ return `<div class="vhf"><h4>HCIDs: how UKHSA's VHF framework treats this country</h4>
+ <div class="vrow"><b>1. VHF endemic country</b><span>${end.length?`<ul class="plain">${end.map(x=>`<li>${esc(HC[x[0]][0])} ${rec(x)}<br>${inc(x[0])}</li>`).join("")}</ul><span class="note">UKHSA's algorithm asks whether symptoms began within 21 days of leaving a VHF endemic country.</span>`:"No VHF listed with community or zoonotic transmission (code a)."}</span></div>
+ <div class="vrow"><b>2. Current HCID events</b><span>${evs.length?`<ul>${evs.map(evLine).join("")}</ul>`:"None in today's snapshot of WHO Disease Outbreak News and UKHSA Outbreaks under monitoring."}</span></div>
+ ${qs.length?`<div class="vrow"><b>3. Exposure questions in the algorithm</b><span><ul>${qs.map(q=>`<li>${esc(q)}</li>`).join("")}<li>Contact with body fluids or clinical specimens of a known or strongly suspected VHF case within 21 days (applies anywhere)</li></ul></span></div>`:""}
+ ${air.length?`<div class="vrow"><b>Airborne HCIDs</b><span><ul class="plain">${air.map(x=>`<li>${esc(HC[x[0]][0])} ${rec(x)}<br>${inc(x[0])}</li>`).join("")}</ul><span class="note">Separate UKHSA guidance: ${[air.some(x=>x[0]==="MERS")?'<a href="https://www.gov.uk/government/publications/mers-cov-public-health-investigation-and-management-of-possible-cases">MERS-CoV</a>':"",air.some(x=>/^H[57]/.test(x[0]))?'<a href="https://www.gov.uk/government/publications/avian-influenza-recognising-risk-exposures-among-symptomatic-persons-with-recent-international-travel">avian influenza</a>':"",'<a href="https://www.gov.uk/guidance/high-consequence-infectious-diseases-hcid">HCID guidance</a>'].filter(Boolean).join(" · ")}.</span></span></div>`:""}
+ <p class="note">Educational summary of national guidance, not an assessment of any person. "Endemic" here means UKHSA evidence code (a), any year; recency is shown separately. Source: <a href="${ALG}">UKHSA VHF risk assessment algorithm (September 2026)</a> · <a href="https://www.gov.uk/guidance/high-consequence-infectious-disease-country-specific-risk">HCID country-specific risk</a>.</p></div>`;
+}
+
+function countryBlock(L){
+ const c=C[L.c],f=D(L.f),t=D(L.t);
+ const obs=SNAPSHOT.events.filter(e=>!e.hcid&&e.status!=="ended"&&e.countries.includes(L.c));
+ const nts=SNAPSHOT.notices.filter(n=>noticeFor(n,L.c));
+ const hc=c.h.map(([k,ev,yr,x])=>`<tr><td>${esc(HC[k][0])}</td><td>${HC[k][1]}</td><td class="ev-${ev}">(${ev}) ${EV[ev]}${x?", "+esc(x):""}</td><td class="y">${yr}</td></tr>`).join("");
+ const DUP=["MAL","RAB","SCH"];
+ const en=c.e.map(k=>{const x=EN[k],r=REF[k];return `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${r?esc(r[0]):""}</td><td>${x[4]&&!DUP.includes(k)?esc(x[4]):""}</td><td>${r?`<a href="${esc(r[2])}">${esc(r[1])}</a>`:""}</td></tr>`}).join("");
+ const obHTML=obs.map(e=>`<li><b>${esc(e.title)}</b>: ${esc(e.fig)}. ${overlaps(e,f,t)?"<b>Overlaps these travel dates.</b>":"Does not overlap these travel dates."} ${srcHTML(e.src)}</li>`).join("");
+ const ntHTML=nts.map(n=>`<li>${esc(n.lv)}: <a href="${esc(nURL(n))}">${esc(n.t)}</a> (${fmt(D(n.d))})</li>`).join("");
+ const q=encodeURIComponent(L.c.replace(/[()]/g,""));
+ const links=[["TravelHealthPro: "+L.c,"https://travelhealthpro.org.uk/countries/"+slug(L.c)],["TravelHealthPro A to Z","https://travelhealthpro.org.uk/countries"],["UKHSA HCID country risk","https://www.gov.uk/guidance/high-consequence-infectious-disease-country-specific-risk"],["WHO news for "+L.c,"https://www.who.int/home/search-results?indexCatalogue=genericsearchindex1&searchQuery="+q],["ProMED search","https://www.google.com/search?q=site%3Apromedmail.org+"+q],["CDC destinations","https://wwwnc.cdc.gov/travel/destinations/list"]];
+ const noMal=/^No (malaria|indigenous|sustained)/.test(c.m);
+ const endV=c.h.filter(x=>VHF.includes(x[0])&&x[1]==="a").map(x=>HC[x[0]][0].replace(/ disease| fever| virus.*|Crimean-Congo haemorrhagic fever/,m=>m.startsWith("Crimean")?"CCHF":""));
+ const nEv=SNAPSHOT.events.filter(e=>e.status!=="ended"&&e.countries.includes(L.c)).length+nts.length;
+ const chip=(cls,lbl,val)=>`<div class="gl ${cls}"><span>${lbl}</span><b>${val}</b></div>`;
+ return `<div class="cbox"><div class="chead"><h3>${esc(L.c)}</h3><span class="note">${esc(c.r)} · ${fmt(f)} to ${fmt(t)}</span></div>
+ <div class="glance">${chip(noMal?"":"warn","Malaria",noMal?"No risk listed":"Risk present")}${chip(endV.length?"bad":"","VHF endemic (UKHSA)",endV.length?esc(endV.join(", ")):"No")}${chip(nEv?"warn":"","Current events and notices",nEv)}</div>
+ <div class="cbody">
+ <h4>Malaria</h4><div class="mal">${esc(c.m)}</div>
+ ${vhfBlock(L)}
+ <h4>Other current outbreaks and travel notices <span class="note">(snapshot ${fmt(D(SNAPSHOT.asOf))})</span></h4>${obHTML||ntHTML?`<ul>${obHTML}${ntHTML}</ul>`:'<p class="note">None in today\'s snapshot.</p>'}
+ <h4>Endemic infections</h4>${en?`<table class="stack"><thead><tr><th>Infection</th><th>Typical exposures</th><th>Incubation</th><th>Teaching point</th><th>Source</th></tr></thead><tbody>${en}</tbody></table><p class="note">Published incubation ranges; atypical presentations outside them occur.</p>`:'<p class="note">Not summarised here; see TravelHealthPro.</p>'}
+ ${c.note?`<p class="note">${esc(c.note)}</p>`:""}
+ <details><summary>Full UKHSA HCID listing for ${esc(L.c)} (page updated ${fmt(D(HCID_ASOF))})</summary>${hc?`<table class="stack"><thead><tr><th>Disease</th><th>HCID group</th><th>UKHSA evidence</th><th>Latest year</th></tr></thead><tbody>${hc}</tbody></table>`:'<p class="note">No HCIDs listed for this country on the UKHSA page.</p>'}</details>
+ <h4>Live sources</h4><div class="links">${links.map(([a,u])=>`<a href="${esc(u)}">${esc(a)}</a>`).join("")}</div></div></div>`;
+}
+
+const REF={"EBO":["2 to 21 days","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/ebola-disease"],"MAR":["2 to 21 days","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/marburg-virus-disease"],"LAS":["2 to 21 days","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/lassa-fever"],"CCHF":["Tick bite: usually 1 to 3 days (max 9); blood or tissue: usually 5 to 6 days (max 13)","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/crimean-congo-haemorrhagic-fever"],"LUJ":["6 to 14 days (arenavirus review)","Review article (PMC)","https://pmc.ncbi.nlm.nih.gov/articles/PMC3867718/"],"JUN":["Usually 5 to 14 days, up to 21","UKHSA","https://www.gov.uk/guidance/argentine-haemorrhagic-fever-origins-reservoirs-transmission-and-guidelines"],"MAC":["7 to 16 days","BU agent information sheet","https://www.bu.edu/research/ethics-compliance/safety/rohp/agent-information-sheets/new-world-arenaviruses-junin-machupo-guanarito-and-sabia-viruses"],"CHA":["7 to 16 days","BU agent information sheet","https://www.bu.edu/research/ethics-compliance/safety/rohp/agent-information-sheets/new-world-arenaviruses-junin-machupo-guanarito-and-sabia-viruses"],"SFTS":["Up to 14 days","UKHSA","https://www.gov.uk/guidance/severe-fever-with-thrombocytopaenia-syndrome-sfts-category-3-contact-information"],"AND":["7 to 39 days (median 18)","Emerg Infect Dis 2006","https://wwwnc.cdc.gov/eid/article/12/8/05-1127"],"H5N1":["CDC considers exposures within 10 days before illness","CDC","https://www.cdc.gov/bird-flu/prevention/hpai-interim-recommendations.html"],"MERS":["Usually 5 to 6 days (2 to 14)","CDC","https://www.cdc.gov/mers/"],"NIP":["3 to 14 days","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/nipah-virus"],"PLA":["1 to 7 days","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/plague"],"SARS":["Usually 2 to 7 days, up to 10","WHO","https://www.who.int/csr/sars/en/"],"MAL":["P. falciparum usually 6 to 30 days (98% within 3 months); P. vivax 8 days to 12 months","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"DEN":["Usually 4 to 8 days (3 to 14)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"CHIK":["Usually 2 to 4 days (1 to 14)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"ZIKA":["Usually 4 to 6 days (3 to 14)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"YF":["3 to 6 days","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/yellow-fever"],"ORO":["Typically 3 to 10 days","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/oropouche-virus-disease"],"ENT":["Usually 7 to 18 days (3 to 60)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"HEP":["Hepatitis A 15 to 50 days; hepatitis E 2 to 9 weeks","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"AMO":["Weeks to months","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"RAB":["Typically 2 to 3 months (1 week to 1 year)","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/rabies"],"SCH":["4 to 8 weeks (acute)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"LEP":["Usually 7 to 12 days (2 to 26)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"RICK":["A few days to 2 to 3 weeks (spotted fevers)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"JE":["4 to 14 days","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/japanese-encephalitis"],"MEL":["Usually 1 to 4 weeks; 1 day to years","CDC","https://www.cdc.gov/melioidosis/hcp/clinical-overview/"],"TB":["Primary: weeks; reactivation: years","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"BRU":["Usually 2 to 4 weeks (1 week to 2 months)","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/brucellosis"],"TBE":["Usually 7 to 14 days (4 to 28)","CDC","https://www.cdc.gov/tick-borne-encephalitis/healthcare-providers/clinical-evaluation-disease.html"],"LYME":["3 to 30 days (rash, average about 7)","CDC","https://www.cdc.gov/lyme/signs-symptoms/"],"WNV":["Usually 3 to 14 days (1 to 20)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"HAT":["Rhodesiense: a few weeks or months; gambiense: months to years","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/trypanosomiasis-human-african-(sleeping-sickness)"],"CHAG":["Acute phase lasts about 2 months after infection, often unnoticed","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/chagas-disease-(american-trypanosomiasis)"],"VL":["Usually 2 to 10 months (10 days to years)","CDC Yellow Book 2026","https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html"],"CL":["A few weeks to months","CDC","https://www.cdc.gov/leishmaniasis/hcp/clinical-overview/"],"MPOX":["Usually within a week (1 to 21 days)","WHO fact sheet","https://www.who.int/news-room/fact-sheets/detail/mpox"],"MEN":["Typically 3 to 4 days (1 to 10)","CDC Pink Book","https://www.cdc.gov/pinkbook/hcp/table-of-contents/chapter-14-meningococcal-disease.html"],"FUN":["Coccidioidomycosis: 1 to 3 weeks","CDC","https://www.cdc.gov/valley-fever/hcp/clinical-overview"],"H5N6":["CDC considers exposures within 10 days before illness","CDC","https://www.cdc.gov/bird-flu/prevention/hpai-interim-recommendations.html"],"H7N7":["CDC considers exposures within 10 days before illness","CDC","https://www.cdc.gov/bird-flu/prevention/hpai-interim-recommendations.html"],"H7N9":["CDC considers exposures within 10 days before illness","CDC","https://www.cdc.gov/bird-flu/prevention/hpai-interim-recommendations.html"]};
+function timeline(legs){
+ const rows=new Map();
+ legs.forEach(L=>{const c=C[L.c];
+  c.h.filter(x=>x[1]==="a"||x[1]==="b").forEach(([k])=>{rows.set(HC[k][0],{n:HC[k][0],h:1,k,g:HC[k][1],mx:HC[k][3]})});
+  c.e.forEach(k=>{const n=EN[k][0];if(!rows.has(n))rows.set(n,{n,h:0,k,mx:EN[k][3]})})});
+ if(!rows.size)return"";
+ const list=[...rows.values()].sort((a,b)=>b.h-a.h||a.mx-b.mx);
+ return `<div class="summary"><h3>Typical incubation periods</h3><p class="note">Published ranges for infections endemic in, or listed by UKHSA with local transmission (codes a or b) for, the countries entered. Atypical presentations outside these ranges occur. Reference material only.</p></div>
+ <table class="stack" style="margin-top:10px"><thead><tr><th>Infection</th><th>Incubation period</th><th>Source</th></tr></thead><tbody>${list.map(r=>{const f=REF[r.k]||["",""," "];return `<tr><td>${r.h?'<span class="tag hcid">HCID</span> ':""}${esc(r.n)}</td><td>${esc(f[0])}</td><td><a href="${esc(f[2])}">${esc(f[1])}</a></td></tr>`}).join("")}</tbody></table>`;
+}
+
+$("#tripform").addEventListener("submit",ev=>{ev.preventDefault();
+ const legs=[...$("#legs").children].map(d=>({c:d.querySelector("select").value,f:d.querySelectorAll("input")[0].value,t:d.querySelectorAll("input")[1].value})).filter(L=>L.c&&L.f&&L.t);
+ const bad=legs.find(L=>D(L.t)<D(L.f));
+ if(!legs.length||bad){$("#results").innerHTML=`<p class="note" style="margin-top:16px">${bad?"Check the dates for "+esc(bad.c)+": the end date is before the start date.":"Choose a country and both dates."}</p>`;return}
+ const allOb=new Set(),hcidA=new Set();
+ legs.forEach(L=>{SNAPSHOT.events.filter(e=>e.countries.includes(L.c)&&overlaps(e,D(L.f),D(L.t))).forEach(e=>allOb.add(e.title));C[L.c].h.filter(x=>x[1]==="a").forEach(x=>hcidA.add(HC[x[0]][0]+(+x[2]>=TODAY.getUTCFullYear()-1?" (transmission recorded "+x[2]+")":"")))});
+ const alerts=[];legs.forEach(L=>SNAPSHOT.events.filter(e=>(e.major||e.hcid)&&e.status!=="ended"&&e.countries.includes(L.c)&&overlaps(e,D(L.f),D(L.t))).forEach(e=>{if(!alerts.includes(e))alerts.push(e)}));
+ const alertHTML=alerts.map(e=>`<div class="alert${e.hcid?" hcid":""}"><div class="tags">${e.hcid?'<span class="tag hcid">HCID</span>':''}${statusTag[e.status]||""}</div><h2 class="ah">${e.major?"Major ongoing outbreak":"Ongoing HCID event"} overlapping these travel dates: ${esc(e.title)}</h2><div class="fig-big">${esc(e.fig)}</div>${mapBtn(e)}<ul>${e.points.slice(0,4).map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="src">Snapshot ${fmt(D(SNAPSHOT.asOf))}. Sources: ${srcHTML(e.src)}</div></div>`).join("");
+ const sum=`<div class="summary"><h3>Across these destinations</h3><p><b>Outbreaks overlapping the travel dates:</b> ${allOb.size?[...allOb].map(esc).join("; "):"none in today's snapshot"}.</p><p><b>UKHSA-listed HCIDs with community or zoonotic transmission:</b> ${hcidA.size?[...hcidA].map(esc).join("; "):"none listed"}.</p></div>`;
+ $("#results").innerHTML=alertHTML+(legs.length>1?sum:"")+legs.map(countryBlock).join("");
+ try{localStorage.setItem("tie-legs",JSON.stringify(legs))}catch(e){}
+});
+/*HERO*/
+// Hero stats and map
+const ISO3={"Nigeria":"NGA","Ghana":"GHA","Sierra Leone":"SLE","Liberia":"LBR","Guinea":"GIN","Côte d'Ivoire":"CIV","Senegal":"SEN","Gambia":"GMB","Mali":"MLI","Burkina Faso":"BFA","Niger":"NER","Benin":"BEN","Togo":"TGO","Mauritania":"MRT","Cameroon":"CMR","Congo (Democratic Republic)":"COD","Congo":"COG","Gabon":"GAB","Central African Republic":"CAF","Equatorial Guinea":"GNQ","Chad":"TCD","Angola":"AGO","Uganda":"UGA","Kenya":"KEN","Tanzania":"TZA","Rwanda":"RWA","Burundi":"BDI","Ethiopia":"ETH","Somalia":"SOM","Sudan":"SDN","South Sudan":"SSD","Malawi":"MWI","Zambia":"ZMB","Zimbabwe":"ZWE","Mozambique":"MOZ","Madagascar":"MDG","South Africa":"ZAF","Botswana":"BWA","Namibia":"NAM","Egypt":"EGY","Morocco":"MAR","Tunisia":"TUN","Algeria":"DZA","Libya":"LBY","Djibouti":"DJI","Saudi Arabia":"SAU","United Arab Emirates":"ARE","Qatar":"QAT","Oman":"OMN","Kuwait":"KWT","Bahrain":"BHR","Yemen":"YEM","Iran":"IRN","Iraq":"IRQ","Jordan":"JOR","Lebanon":"LBN","Israel":"ISR","Turkey":"TUR","Afghanistan":"AFG","Pakistan":"PAK","India":"IND","Bangladesh":"BGD","Nepal":"NPL","Sri Lanka":"LKA","China":"CHN","Hong Kong":"HKG","Macau":"MAC","Taiwan":"TWN","Japan":"JPN","South Korea":"KOR","Mongolia":"MNG","Thailand":"THA","Vietnam":"VNM","Cambodia":"KHM","Laos":"LAO","Myanmar":"MMR","Malaysia":"MYS","Singapore":"SGP","Indonesia":"IDN","Philippines":"PHL","Papua New Guinea":"PNG","Australia":"AUS","Brazil":"BRA","Peru":"PER","Colombia":"COL","Ecuador":"ECU","Bolivia":"BOL","Venezuela":"VEN","Guyana":"GUY","Suriname":"SUR","French Guiana":"GUF","Argentina":"ARG","Chile":"CHL","Paraguay":"PRY","Mexico":"MEX","Guatemala":"GTM","Costa Rica":"CRI","Panama":"PAN","Nicaragua":"NIC","Honduras":"HND","Cuba":"CUB","Jamaica":"JAM","Dominican Republic":"DOM","Haiti":"HTI","Puerto Rico":"PRI","United States":"USA","Canada":"CAN","Spain":"ESP","Portugal":"PRT","France":"FRA","Italy":"ITA","Greece":"GRC","Bulgaria":"BGR","Romania":"ROU","Albania":"ALB","Kosovo":"XKX","North Macedonia":"MKD","Serbia":"SRB","Hungary":"HUN","Germany":"DEU","Austria":"AUT","Switzerland":"CHE","Netherlands":"NLD","Belgium":"BEL","Sweden":"SWE","Finland":"FIN","Ireland":"IRL","United Kingdom":"GBR","Ukraine":"UKR","Russia":"RUS","Georgia":"GEO","Armenia":"ARM","Azerbaijan":"AZE","Kazakhstan":"KAZ","Kyrgyzstan":"KGZ","Tajikistan":"TJK","Uzbekistan":"UZB","Turkmenistan":"TKM","Seychelles":"SYC","Mauritius":"MUS"};
+const live=SNAPSHOT.events.filter(e=>e.status!=="ended");
+const affected=new Set(live.flatMap(e=>e.countries));
+$("#stats").innerHTML=[["red",live.filter(e=>e.hcid&&e.status==="active"&&!e.sporadic).length,"Active HCID outbreaks","#g1"],["amb",live.length,"Outbreaks tracked","#ob-groups"],["",affected.size,"Countries with events","#mapcard"],["",SNAPSHOT.notices.length,"Travel notices","#notices-sect"]].map(([c,n,l,t])=>`<button type="button" class="stat ${c}" data-go="${t}"><b>${n}</b><span>${l}</span><i aria-hidden="true">Jump to section ↓</i></button>`).join("");
+$("#stats").addEventListener("click",ev=>{const b=ev.target.closest("[data-go]");if(!b)return;show("outbreaks");try{history.replaceState(null,"","#outbreaks")}catch(e){}const el=document.querySelector(b.dataset.go)||$("#ob-groups");setTimeout(()=>el.scrollIntoView({behavior:"smooth",block:"start"}),30)});
+const ph=live.filter(e=>e.points.some(p=>/PHEIC|public health emergency of international concern/i.test(p))).sort((a,b)=>(a.nomap?1:0)-(b.nomap?1:0));
+$("#pheic").innerHTML=ph.map(e=>`<div class="pheic"><span class="pulse"></span><b>PHEIC in force:</b> ${esc(e.title)}<span style="color:#a9c7c9">· ${esc(e.fig)}</span>${e.map?`<a class="phmap" href="${esc(mapUrl(e))}">WHO outbreak page and map</a>`:""}<span class="phl">${[whoSrc(e),...e.src.filter(s=>s!==whoSrc(e))].slice(0,2).map(s=>`<a href="${esc(s.u)}">${esc(s.t)}</a>`).join("")}</span></div>`).join("");
+function explore(name){location.hash="explore";show("explore");$("#legs").innerHTML="";addLeg(name,iso(addDays(TODAY,-28)),iso(addDays(TODAY,-7)));$("#tripform").requestSubmit?$("#tripform").requestSubmit():$("#tripform").dispatchEvent(new Event("submit",{cancelable:true}));scrollTo({top:0,behavior:"smooth"})}
+const byIso={};Object.entries(ISO3).forEach(([n,i])=>byIso[i]=n);
+const mdata={};const info={};
+[].forEach(n=>n.c.forEach(c=>{const i=ISO3[c];if(i){mdata[i]=mdata[i]||{fillKey:"note"};(info[i]=info[i]||[]).push(n.lv+": "+n.t)}}));
+const shade=live.filter(e=>!e.nomap&&(e.points.some(isPH)||(e.hcid&&e.status==="active"&&!e.sporadic)));
+shade.forEach(e=>{const k=e.points.some(isPH)?"pheic":"hcid";const c=e.countries[0],i=ISO3[c];if(!i)return;if(!mdata[i]||mdata[i].fillKey!=="pheic")mdata[i]={fillKey:k};(info[i]=info[i]||[]).unshift(e.title+": "+e.fig)});
+function drawMap(){const el=$("#map");if(!window.Datamap||!el){el&&(el.closest(".mapcard").hidden=true);return}
+ if(!el.offsetWidth)return;
+ el.innerHTML="";const css=getComputedStyle(document.documentElement);
+ const m=new Datamap({element:el,scope:"world",projection:"mercator",responsive:false,
+  setProjection:(element)=>{const w=element.offsetWidth,hh=element.offsetHeight;const p=d3.geo.equirectangular().scale(w/6.1).center([12,14]).translate([w/2,hh/2]);return{path:d3.geo.path().projection(p),projection:p}},
+  fills:{defaultFill:css.getPropertyValue("--m-land").trim()||"#d9e2e3",hcid:"#e5484d",pheic:"#8e1b22"},data:mdata,
+  geographyConfig:{borderColor:"rgba(255,255,255,.55)",borderWidth:.5,highlightOnHover:false,
+   popupTemplate:(g)=>{const n=byIso[g.id]||g.properties.name;const it=info[g.id];return `<div class="hoverinfo"><b>${esc(n)}</b>${it?"<br>"+it.slice(0,4).map(esc).join("<br>"):""}${byIso[g.id]?'<br><span style="color:var(--muted)">Click to explore</span>':""}</div>`}},
+  done:(dm)=>dm.svg.selectAll(".datamaps-subunit").on("click",g=>{if(byIso[g.id])explore(byIso[g.id])})});
+
+}
+try{drawMap()}catch(e){const mc=document.querySelector(".mapcard");if(mc)mc.hidden=true}
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{try{drawMap()}catch(e){}},200)});
+try{let lw=0;new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w&&w!==lw){lw=w;clearTimeout(rt);rt=setTimeout(()=>{try{drawMap()}catch(e){}},120)}}).observe($("#map"))}catch(e){}
+
+try{const s=JSON.parse(localStorage.getItem("tie-legs")||"null");if(Array.isArray(s)&&s.length){$("#legs").innerHTML="";s.forEach(L=>addLeg(C[L.c]?L.c:"",L.f,L.t))}}catch(e){}
+}
+</script>
+</body>
+</html>
+
