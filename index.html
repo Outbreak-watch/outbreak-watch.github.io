@@ -171,13 +171,13 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </section>
 
 <section class="view" id="v-trip" hidden>
-  <p class="note" style="margin:0 0 12px">Build a returning traveller's travel and exposure history: pin each place stayed, tick exposures, then download a summary of possible infections. Current outbreaks from this page are added automatically and labelled. Nothing you enter is sent or stored. <a href="trip/">Open full screen</a></p>
+  <p class="note" style="margin:0 0 12px">Build a returning traveller's travel and exposure history: pin each place stayed, tick exposures, then download a summary of possible infections. Current outbreaks from this page are added automatically and labelled. Nothing you enter is sent or stored. Co-created by Dr Angus de Wilton and Dr Gavin Deas. <a href="trip/">Open full screen</a></p>
   <iframe id="trip-frame" title="Travel exposure history tool" data-src="trip/" style="display:block;width:100%;height:max(720px,calc(100vh - 60px));border:1px solid var(--rule);border-radius:10px;background:#f4f6f6"></iframe>
 </section>
 
 <section class="view" id="v-about" hidden>
   <h2>How this works</h2>
-  <div class="vline ok" style="margin:12px 0 18px"><b>Created by Dr Angus de Wilton, ID registrar.</b> Comments, corrections and ideas are welcome.<br>The app, its data updates and its source checks were built and are run with an AI model (Claude, Anthropic), under the author's direction. The intended licences are MIT for the code and CC BY 4.0 for the original text; these are being confirmed, so please ask the author before reusing or adapting it. Material from WHO, UKHSA, CDC and other agencies remains under its own terms and is linked rather than copied.</div>
+  <div class="vline ok" style="margin:12px 0 18px"><b>Co-created by Dr Angus de Wilton and Dr Gavin Deas.</b> Comments, corrections and ideas are welcome.<br>The app, its data updates and its source checks were built and are run with an AI model (Claude, Anthropic), under the author's direction. The intended licences are MIT for the code and CC BY 4.0 for the original text; these are being confirmed, so please ask the author before reusing or adapting it. Material from WHO, UKHSA, CDC and other agencies remains under its own terms and is linked rather than copied.</div>
   <p class="lead">The front page and outbreak matching come from a dated snapshot that is fully rebuilt every Monday from the sources below, with a daily watch for HCID and PHEIC changes. Endemic summaries and incubation periods are static teaching summaries. HCID listings are taken from the UKHSA country-specific risk page, including its evidence codes.</p>
   <h3>How the data is checked</h3>
   <p>Every Monday one automated task rebuilds the outbreak data from the sources below. About 90 minutes later a second, separate automated task treats that data as an unverified draft: it re-opens every cited source, confirms each figure, date, country and status, confirms HCID and PHEIC figures on a second independent source, independently lists current HCID and PHEIC events to catch anything missing, and spot-checks the UKHSA HCID listing. It corrects or removes what it cannot support and marks partly confirmed items as "Not fully confirmed". Both tasks are AI, so they can share blind spots; neither is a clinical or expert review.</p>
@@ -197,7 +197,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
     <li>TravelHealthPro country links are built from the country name and occasionally may not resolve; the A to Z list always works.</li>
   </ul>
 </section>
-<footer><b>Draft prototype, not verified for use.</b> Educational resource. Not for clinical use. Outbreak snapshot: <span id="foot-asof"></span>. Built from public UKHSA, WHO, CDC, ECDC, Africa CDC and ProMED information.<br>Created by Dr Angus de Wilton, ID registrar. Built and maintained with an AI model (Claude, Anthropic). Licence to be confirmed. See Sources and method.</footer>
+<footer><b>Draft prototype, not verified for use.</b> Educational resource. Not for clinical use. Outbreak snapshot: <span id="foot-asof"></span>. Built from public UKHSA, WHO, CDC, ECDC, Africa CDC and ProMED information.<br>Co-created by Dr Angus de Wilton and Dr Gavin Deas. Built and maintained with an AI model (Claude, Anthropic). Licence to be confirmed. See Sources and method.</footer>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@3.5.17/d3.min.js"></script>
